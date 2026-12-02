@@ -141,7 +141,7 @@ body:not(.locked) .gate{display:none}
 .badge{background:#c62828;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-left:4px}
 .ustat{display:inline-block;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap}
 .ustat.pendente{background:#fbe7c6;color:#7a4b00}.ustat.ativo{background:#dcefe0;color:#1e5a2c}.ustat.bloqueado{background:#f6d4d4;color:#8a1c1c}
-body.ro #bar,body.ro #fc,body.ro #fct,body.ro #fv,body.ro #fm,body.ro #cf button,body.ro .btn.del,body.ro [data-a=ordem],body.ro #ct_det [data-a=edit],body.ro #ct_det [data-a=enc],body.ro #lanes .em,body.ro #lanes .mvb,body.ro #lanes [data-a=aut],body.ro #lanes .rm,body.ro #saidos [data-a=st]{display:none!important}
+body.ro #bar,body.ro #fc,body.ro #fct,body.ro #fv,body.ro #fm,body.ro #cf button,body.ro .btn.del,body.ro [data-a=ordem],body.ro #ct_det [data-a=edit],body.ro #ct_det [data-a=cedit],body.ro #ct_det [data-a=cdel],body.ro #ct_det [data-a=enc],body.ro #lanes .em,body.ro #lanes .mvb,body.ro #lanes [data-a=aut],body.ro #lanes .rm,body.ro #saidos [data-a=st]{display:none!important}
 .sit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-weight:600;font-size:14px}
 select{font:16px Archivo,sans-serif;min-height:40px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--muted);background:var(--card);color:var(--ink)}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
@@ -530,7 +530,7 @@ $("hLogo").src=LOGO;
 const FIELDS=["origem","destino","local","p1","v1","q1","p2","v2","q2","bruto","tara","motorista","placa","tipo","cidade","chegada","saida","data","conferido","obs","status","contrato","autEmb"];
 const ST={semordem:"Aguardando autorização",autorizado:"Com autorização de embarque",fila:"Com ordem",carregando:"Carregando",carregado:"Carregado",aguardlib:"Esperando liberação",liberado:"Liberado"};
 const TSK={semordem:"chegadaTs",autorizado:"autorizadoTs",fila:"ordemTs",carregando:"carregandoTs",carregado:"carregadoTs",aguardlib:"aguardlibTs",liberado:"liberadoTs"};
-let all=[],pendingTemp=null,pendingPrev=null,autO=null,veics=[],mots=[],dlgFn=null,cts=[],ctSel=null,ctEdit=null;
+let voltarCt=null,all=[],pendingTemp=null,pendingPrev=null,autO=null,veics=[],mots=[],dlgFn=null,cts=[],ctSel=null,ctEdit=null;
 const DEF={nome:"Produtiva",sub:"SEMENTES",l1:"Rod BR 020 KM 130",l2:"Roda Velha",l3:"São Desiderio BA",cnpj:"11.142.101/0006-28",ie:"10.405.886-8",ini:1};
 const HOLDER="h"+Math.random().toString(36).slice(2);
 let db=null,cfg={...DEF},orders=[],editing=null,dl=null,readOnly=false;
@@ -555,7 +555,7 @@ function calc(){
 
 function readForm(){const o={};FIELDS.forEach(f=>o[f]=$(f).value.trim());o.placa=o.placa.toUpperCase();o.bruto=parseKg(o.bruto);o.tara=parseKg(o.tara);o.q1=parseKg(o.q1);o.q2=parseKg(o.q2);o.liquido=o.bruto!=null&&o.tara!=null?o.bruto-o.tara:null;o.contratoCod=(cts.find(c=>c._id===o.contrato)||{}).cod||"";return o}
 function fillForm(o){FIELDS.forEach(f=>{const v=o[f];$(f).value=["bruto","tara","q1","q2"].includes(f)?fmt(v):(v??"")});{const s=$("status"),v=o.status||"liberado";if(![...s.options].some(x=>x.value===v)){const op=document.createElement("option");op.value=v;op.textContent=ST[v]||v;op.dataset.tmp="1";s.appendChild(op)}[...s.options].forEach(x=>{if(x.dataset.tmp&&x.value!==v)x.remove()});s.value=v}$("contrato").value=o.contrato||"";if($("contrato").value!==(o.contrato||""))$("contrato").value="";showCtSaldo();calc();$("hNum").textContent=o.numero||"nova"}
-function clearForm(){editing=null;pendingTemp=null;pendingPrev=null;fillForm({p1:"SOJA",data:hoje(),status:"carregando"});$("hNum").textContent=String(nextNumber()).padStart(4,"0")+"?";$("hNum").title="Número provisório — confirmado ao salvar"}
+function clearForm(){voltarCt=null;editing=null;pendingTemp=null;pendingPrev=null;fillForm({p1:"SOJA",data:hoje(),status:"carregando"});$("hNum").textContent=String(nextNumber()).padStart(4,"0")+"?";$("hNum").title="Número provisório — confirmado ao salvar"}
 
 function renderHead(){$("hNome").textContent=cfg.nome;$("hSub").textContent=cfg.sub;$("hL1").textContent=cfg.l1;$("hL2").textContent=cfg.l2;$("hL3").textContent=cfg.l3;$("hCnpj").textContent="CNPJ: "+cfg.cnpj;$("hIe").textContent="Insc.  "+cfg.ie}
 function fillCfg(){["nome","sub","l1","l2","l3","cnpj","ie","ini"].forEach(k=>$("c_"+k).value=cfg[k]??"")}
@@ -762,7 +762,7 @@ function renderCt(){
     ${s.saldo<0?'<p style="color:var(--red);font-weight:700;margin:10px 0 0">Carregado acima do contratado.</p>':""}
     ${s.pend?`<p style="margin:10px 0 0;color:var(--muted)">${s.pend} ordem(ns) ainda sem pesagem — não entram no carregado até lançar bruto e tara.</p>`:""}
     <div class="acts"><button class="btn p sm" data-a="ordem">Nova ordem neste contrato</button><button class="btn sm" data-a="edit">Editar</button><button class="btn sm" data-a="enc">${c.status==="encerrado"?"Reabrir":"Encerrar contrato"}</button>${s.n?"":'<button class="btn sm del" data-a="rm">Excluir</button>'}<button class="btn sm" data-a="rel">Relatório do contrato (PDF)</button><button class="btn sm" data-a="fechar">Fechar</button></div>
-    ${cs.length?'<table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Placa</th><th>Motorista</th><th>Situação</th><th style="text-align:right">Líquido (kg)</th></tr></thead><tbody>'+cs.map(o=>`<tr><td><b>${esc(o.numero)}</b></td><td>${esc(fData(o.data))}</td><td>${esc(o.placa)}</td><td>${esc(o.motorista)}</td><td>${esc(ST[o.status]||"Liberado")}</td><td class="n">${o.liquido!=null?esc(fmt(o.liquido)):"—"}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Nenhuma carga neste contrato ainda.</div>'}</div>`;
+    ${cs.length?'<table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Placa</th><th>Motorista</th><th>Situação</th><th style="text-align:right">Líquido (kg)</th><th></th></tr></thead><tbody>'+cs.map(o=>`<tr><td><b>${esc(o.numero)}</b></td><td>${esc(fData(o.data))}</td><td>${esc(o.placa)}</td><td>${esc(o.motorista)}</td><td>${esc(ST[o.status]||"Liberado")}</td><td class="n">${o.liquido!=null?esc(fmt(o.liquido)):"—"}</td><td class="acts"><button class="btn sm" data-a="cedit" data-n="${esc(o.numero)}">Editar</button> <button class="btn sm del" data-a="cdel" data-n="${esc(o.numero)}">Excluir</button></td></tr>`).join("")+"</tbody></table>":'<div class="empty">Nenhuma carga neste contrato ainda.</div>'}</div>`;
 }
 function ctClear(){ctEdit=null;["ct_cod","ct_emp","ct_var","ct_ori","ct_dest","ct_local","ct_qtd","ct_obs"].forEach(i=>$(i).value="");$("ct_mat").value="SOJA";$("ct_data").value=hoje();$("ct_h").textContent="Novo contrato";$("ct_btn").textContent="Criar contrato"}
 $("ct_clr").onclick=ctClear;$("ct_enc").onchange=renderCt;
@@ -787,6 +787,12 @@ $("ct_det").addEventListener("click",async e=>{
   const a=b.dataset.a;
   if(a==="fechar"){ctSel=null;renderCt()}
   else if(a==="rel"){b.disabled=true;try{await relatorioContrato(c)}finally{b.disabled=false}}
+  else if(a==="cedit"){const o=orders.find(x=>x.numero===b.dataset.n);if(!o)return;editing=o.numero;pendingTemp=null;pendingPrev=null;fillForm(o);voltarCt=c._id;show("nova");toast("Editando a ordem "+o.numero+". Ao salvar, você volta para o contrato "+c.cod+".")}
+  else if(a==="cdel"){const o=orders.find(x=>x.numero===b.dataset.n);if(!o)return;
+    $("dlgMsg").textContent=`Excluir a ordem ${o.numero} (${o.placa||"sem placa"}${o.liquido!=null?", "+fmt(o.liquido)+" kg":""}) do contrato ${c.cod}? O saldo do contrato será recalculado. Isso não pode ser desfeito.`;
+    $("dlgYes").textContent="Excluir";
+    dlgFn=async()=>{if(!db||readOnly){toast("Sem permissão para excluir.");return}try{await db.collection("ordens").doc(o.numero).delete();toast("Ordem "+o.numero+" excluída do contrato "+c.cod+".")}catch(err){toast(err&&err.code==="invalid_argument"?"Seu acesso é só de leitura.":"Não foi possível excluir.")}};
+    $("dlg").showModal()}
   else if(a==="ordem"){clearForm();$("contrato").value=c._id;$("contrato").dispatchEvent(new Event("change"));show("nova")}
   else if(a==="edit"){ctEdit=c._id;$("ct_cod").value=c.cod;$("ct_emp").value=c.empresa;$("ct_mat").value=c.material;$("ct_var").value=c.variedade||"";$("ct_ori").value=c.origem||"";$("ct_dest").value=c.destino||"";$("ct_local").value=c.local||"";$("ct_qtd").value=fmt(c.qtd);$("ct_data").value=c.data||"";$("ct_obs").value=c.obs||"";$("ct_h").textContent="Editar contrato "+c.cod;$("ct_btn").textContent="Salvar alterações";$("ct_emp").focus()}
   else if(a==="enc"){if(!db||readOnly){toast("Sem permissão.");return}try{await db.collection("contratos").doc(c._id).update({status:c.status==="encerrado"?"aberto":"encerrado"});toast(c.status==="encerrado"?"Contrato reaberto.":"Contrato encerrado.")}catch(err){dbErr(err)}}
@@ -1171,7 +1177,7 @@ function show(v){
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 $("bNova").onclick=clearForm;
-$("bSalvar").onclick=async()=>{const b=$("bSalvar");b.disabled=true;await save();b.disabled=false};
+$("bSalvar").onclick=async()=>{const b=$("bSalvar");b.disabled=true;const ok=await save();b.disabled=false;if(ok&&voltarCt){ctSel=voltarCt;voltarCt=null;clearForm();show("ct")}};
 $("bPdf").onclick=async()=>{const b=$("bPdf");b.disabled=true;const o=await save();if(o)await pdf(o);b.disabled=false};
 $("f").addEventListener("submit",e=>e.preventDefault());
 $("cf").addEventListener("submit",async e=>{
