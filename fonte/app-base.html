@@ -141,7 +141,7 @@ body:not(.locked) .gate{display:none}
 .badge{background:#c62828;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-left:4px}
 .ustat{display:inline-block;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap}
 .ustat.pendente{background:#fbe7c6;color:#7a4b00}.ustat.ativo{background:#dcefe0;color:#1e5a2c}.ustat.bloqueado{background:#f6d4d4;color:#8a1c1c}
-body.ro #bar,body.ro #fc,body.ro #sf,body.ro #s_lista .mvb,body.ro #s_lista .rm,body.ro #s_lista [data-a=sedit],body.ro #fct,body.ro #fv,body.ro #fm,body.ro #cf button,body.ro .btn.del,body.ro [data-a=ordem],body.ro #ct_det [data-a=edit],body.ro #ct_det [data-a=cedit],body.ro #ct_det [data-a=cdel],body.ro #ct_det [data-a=enc],body.ro #lanes .em,body.ro #lanes .mvb,body.ro #lanes [data-a=aut],body.ro #lanes .rm,body.ro #saidos [data-a=st]{display:none!important}
+body.ro #bar,body.ro #fc,body.ro .modf,body.ro .modl .mvb,body.ro .modl .rm,body.ro .modl [data-a=sedit],body.ro #fct,body.ro #fv,body.ro #fm,body.ro #cf button,body.ro .btn.del,body.ro [data-a=ordem],body.ro #ct_det [data-a=edit],body.ro #ct_det [data-a=cedit],body.ro #ct_det [data-a=cdel],body.ro #ct_det [data-a=enc],body.ro #lanes .em,body.ro #lanes .mvb,body.ro #lanes [data-a=aut],body.ro #lanes .rm,body.ro #saidos [data-a=st]{display:none!important}
 .sit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-weight:600;font-size:14px}
 select{font:16px Archivo,sans-serif;min-height:40px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--muted);background:var(--card);color:var(--ink)}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
@@ -293,6 +293,7 @@ select{font:16px Archivo,sans-serif;min-height:40px;padding:6px 10px;border-radi
   <nav>
     <button data-v="patio">Pátio</button>
     <button data-v="sem">Embarque de semente</button>
+    <button data-v="des">Desembarque de semente</button>
     <button data-v="painel" hidden>Painel</button>
     <button data-v="nova" aria-current="true">Nova ordem</button>
     <button data-v="ct">Contratos</button>
@@ -324,21 +325,8 @@ select{font:16px Archivo,sans-serif;min-height:40px;padding:6px 10px;border-radi
     <details class="saidos"><summary id="saiSum">Liberados hoje</summary><div id="saidos"></div></details>
   </section>
 
-  <section id="v-sem" hidden>
-    <div class="kpis" id="s_kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
-    <form class="chegou" id="sf" autocomplete="off" style="grid-template-columns:repeat(4,minmax(0,1fr)) auto">
-      <h2>Chegou caminhão para carregar semente</h2>
-      <label>Placa<input id="s_placa" list="placas" required style="text-transform:uppercase"></label>
-      <label>Motorista<input id="s_mot" list="motlist"></label>
-      <label>Tipo de caminhão<input id="s_tipo" list="tipos"></label>
-      <label>Empresa (para quem carrega) *<input id="s_emp" list="sempresas" required></label>
-      <button class="btn p" type="submit">Pôr na fila</button>
-    </form>
-    <datalist id="sempresas"></datalist>
-    <div class="fbar"><div class="chips" id="s_chips" role="group" aria-label="Filtrar pela situação"></div><button class="btn" id="sPrint" type="button">Imprimir fila (PDF)</button></div>
-    <div id="s_lista"></div>
-    <details class="saidos"><summary id="s_saiSum">Liberados hoje</summary><div id="s_saidos"></div></details>
-  </section>
+  <section id="v-sem" hidden></section>
+  <section id="v-des" hidden></section>
 
   <section id="v-painel" hidden>
     <div class="pn-head"><h2>Painel da expedição</h2><span id="pn_upd"></span></div>
@@ -519,7 +507,7 @@ select{font:16px Archivo,sans-serif;min-height:40px;padding:6px 10px;border-radi
   <label>Placa<input id="se_placa" style="text-transform:uppercase"></label>
   <label>Tipo de caminhão<input id="se_tipo" list="tipos"></label>
   <label style="grid-column:1/-1">Motorista<input id="se_mot" list="motlist"></label>
-  <label style="grid-column:1/-1">Empresa (para quem carrega) *<input id="se_emp" list="sempresas" required></label>
+  <label style="grid-column:1/-1"><span id="se_emp_l">Empresa *</span><input id="se_emp" required></label>
   <label style="grid-column:1/-1">Observação<input id="se_obs"></label>
   <div class="full" style="justify-content:flex-end"><button class="btn sm" type="button" id="se_cancel">Cancelar</button><button class="btn sm p" type="submit">Salvar</button></div>
 </form></dialog>
@@ -1196,109 +1184,129 @@ async function relatorioContrato(c){
 }
 $("pPrint").onclick=async()=>{const b=$("pPrint");b.disabled=true;try{await imprimirFila()}finally{b.disabled=false}};
 
-/* ---------- Embarque de semente ---------- */
-const SST={aguardando:"Aguardando carregar",carregando:"Carregando",carregado:"Carregado",aguardlib:"Esperando liberação",liberado:"Liberado"};
+/* ---------- Filas de semente (embarque e desembarque) ---------- */
 const STSK={aguardando:"chegadaTs",carregando:"carregandoTs",carregado:"carregadoTs",aguardlib:"aguardlibTs",liberado:"liberadoTs"};
 const SCOR={aguardando:[183,121,31],carregando:[29,58,143],carregado:[14,124,134],aguardlib:[123,63,160]};
-let sem=[],sFilter="",sEditO=null;
-function semFila(){
-  return sem.filter(o=>o.status&&o.status!=="liberado"&&SST[o.status]).sort((a,b)=>{
+const MODS={};let sEditCtx=null;
+function filaSemente(c){
+  const p=c.p,M={...c,rows:[],filter:""},q=id=>$(p+id);
+  const ST2=c.st;
+  $("v-"+c.v).innerHTML=`
+    <div class="kpis" id="${p}_kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+    <form class="chegou modf" id="${p}f" autocomplete="off" style="grid-template-columns:repeat(4,minmax(0,1fr)) auto">
+      <h2>${c.titulo}</h2>
+      <label>Placa<input id="${p}_placa" list="placas" required style="text-transform:uppercase"></label>
+      <label>Motorista<input id="${p}_mot" list="motlist"></label>
+      <label>Tipo de caminhão<input id="${p}_tipo" list="tipos"></label>
+      <label>${c.empLabel} *<input id="${p}_emp" list="${p}empresas" required></label>
+      <button class="btn p" type="submit">Pôr na fila</button>
+    </form>
+    <datalist id="${p}empresas"></datalist>
+    <div class="fbar"><div class="chips" id="${p}_chips" role="group" aria-label="Filtrar pela situação"></div><button class="btn" id="${p}Print" type="button">Imprimir fila (PDF)</button></div>
+    <div id="${p}_lista" class="modl"></div>
+    <details class="saidos"><summary id="${p}_saiSum">Liberados hoje</summary><div id="${p}_saidos"></div></details>`;
+  M.fila=()=>M.rows.filter(o=>o.status&&o.status!=="liberado"&&ST2[o.status]).sort((a,b)=>{
     const fa=a.fila!=null,fb=b.fila!=null;
     if(fa&&fb)return a.fila-b.fila||tsOf(a)-tsOf(b);
     if(fa!==fb)return fa?-1:1;
     return tsOf(a)-tsOf(b);
   });
+  M.render=()=>{
+    const emps=new Set(M.rows.map(o=>(o.empresa||"").trim()).filter(Boolean));
+    $(p+"empresas").innerHTML=[...emps].sort().map(x=>`<option value="${esc(x)}">`).join("");
+    if($("v-"+c.v).hidden)return;
+    const now=Date.now(),act=M.fila(),cnt=s=>act.filter(o=>o.status===s).length;
+    const lib=M.rows.filter(o=>o.status==="liberado"&&isToday(o.liberadoTs)).sort((a,b)=>Date.parse(b.liberadoTs)-Date.parse(a.liberadoTs));
+    const k=[[cnt("aguardando"),ST2.aguardando.toLowerCase(),1],[cnt("carregando"),ST2.carregando.toLowerCase()],[cnt("carregado")+cnt("aguardlib"),ST2.carregado.toLowerCase()+"s / esperando liberação"],[lib.length,"liberados hoje"]];
+    q("_kpis").innerHTML=k.map(([n,l,b])=>`<div class="kpi${b?" big":""}"><b>${n}</b><span>${l}</span></div>`).join("");
+    const F=[["","Todos",act.length],...Object.entries(ST2).slice(0,4).map(([s,t])=>[s,t,cnt(s)])];
+    q("_chips").innerHTML=F.map(([s,t,n])=>`<button class="chip" data-f="${s}" aria-pressed="${M.filter===s}">${t} <b>${n}</b></button>`).join("");
+    const rows=act.map((o,i)=>({o,seq:i+1})).filter(r=>!M.filter||r.o.status===M.filter);
+    if(!rows.length)q("_lista").innerHTML='<div class="empty">'+(act.length?"Nenhum caminhão nesta situação.":"Nenhum caminhão na fila. Registre a chegada acima.")+"</div>";
+    else q("_lista").innerHTML='<div class="scroll"><table class="stack fila"><thead><tr><th>Seq.</th><th>Placa</th><th>Caminhão</th><th>Motorista</th><th>Empresa</th><th>Na fila há</th><th>Situação</th></tr></thead><tbody>'+rows.map(({o,seq})=>{
+      const st=o.status,w=now-tsOf(o),stT=Date.parse(o[STSK[st]]||"")||tsOf(o),id=esc(o._id),cl=st==="aguardando"?"semordem":st;
+      const late=st==="aguardando"&&w>2*3600e3||st==="aguardlib"&&now-stT>3600e3;
+      const sel=`<select class="stsel s-${cl}" data-id="${id}" aria-label="Situação de ${esc(o.placa||"caminhão")}"${readOnly?" disabled":""}>${Object.entries(ST2).map(([s,t])=>`<option value="${s}"${st===s?" selected":""}>${t}</option>`).join("")}</select>`;
+      return `<tr class="r-${cl}${late?" late":""}"><td class="seq">${seq}º${o.filaMovidaEm?`<br><small class="mv" title="${esc((o.filaMotivo?"Motivo: "+o.filaMotivo+" · ":"")+"alterada em "+new Date(o.filaMovidaEm).toLocaleString("pt-BR"))}">posição alterada</small>`:""}${readOnly?"":`<br><button class="lnkb mvb" data-a="mover" data-id="${id}">Mudar posição</button>`}</td>
+        <td><b class="plq">${esc(o.placa||"—")}</b></td><td>${esc(o.tipo||"—")}</td><td>${esc(o.motorista||"—")}</td>
+        <td><b>${esc(o.empresa||"—")}</b>${o.obs?"<br><small>"+esc(o.obs)+"</small>":""}<br><button class="lnkb" data-a="sedit" data-id="${id}" style="font-size:13px">Editar</button> · <button class="lnkb rm" data-a="srm" data-id="${id}">Remover</button></td>
+        <td class="wait">${dur(w)}<br><small>chegou ${esc(o.chegada||"")}</small>${st!=="aguardando"?"<br><small>"+esc(ST2[st].toLowerCase())+" há "+dur(now-stT)+"</small>":""}</td>
+        <td class="sitc">${sel}</td></tr>`}).join("")+"</tbody></table></div>";
+    q("_saiSum").textContent="Liberados hoje ("+lib.length+")";
+    q("_saidos").innerHTML=lib.length?'<table class="stack"><thead><tr><th>Placa</th><th>Caminhão</th><th>Motorista</th><th>Empresa</th><th>Chegada</th><th>Saída</th><th>Tempo total</th><th></th></tr></thead><tbody>'+lib.map(o=>`<tr><td><b>${esc(o.placa)}</b></td><td>${esc(o.tipo)}</td><td>${esc(o.motorista)}</td><td>${esc(o.empresa)}</td><td>${esc(o.chegada)}</td><td>${esc(o.saida)}</td><td>${esc(dur(Date.parse(o.liberadoTs)-tsOf(o)))}</td><td class="acts"><button class="btn sm" data-a="svolta" data-id="${esc(o._id)}">Voltar à fila</button></td></tr>`).join("")+"</tbody></table>":'<div class="empty">Nenhum caminhão liberado hoje.</div>';
+  };
+  q("_chips").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;M.filter=b.dataset.f;M.render()});
+  autoFill(p+"_placa",{motorista:p+"_mot",tipo:p+"_tipo"});
+  q("f").addEventListener("submit",async e=>{
+    e.preventDefault();if(!db||readOnly){toast("Sem permissão para registrar.");return}
+    const now=new Date(),placa=normP(q("_placa").value),emp=q("_emp").value.trim().toUpperCase();
+    if(!placa||!emp){toast("Informe a placa e a empresa.");return}
+    const body={status:"aguardando",placa,motorista:q("_mot").value.trim().toUpperCase(),tipo:q("_tipo").value.trim(),empresa:emp,data:hoje(),chegada:hhmm(now),chegadaTs:now.toISOString(),criadoEm:now.toISOString()};
+    try{await db.collection(c.col).add(body);toast(placa+" entrou na fila de "+c.nome+" ("+emp+").");["_placa","_mot","_tipo","_emp"].forEach(i=>q(i).value="");q("_placa").focus();registerFromOrder(body)}
+    catch(err){toast(err&&err.code==="invalid_argument"?"Seu acesso é só de leitura.":"Não foi possível registrar.")}
+  });
+  M.move=async(o,st)=>{
+    if(!db||readOnly){toast("Sem permissão para alterar a fila.");return}
+    const now=new Date(),body={status:st,[STSK[st]]:now.toISOString()};
+    if(st==="liberado"&&!o.saida)body.saida=hhmm(now);
+    if(st!=="liberado"&&o.status==="liberado"){body.liberadoTs=null;body.saida=""}
+    try{await db.collection(c.col).doc(o._id).update(body);toast((o.placa||"Caminhão")+": "+ST2[st]+".")}
+    catch(err){toast(err&&err.code==="invalid_argument"?"Seu acesso é só de leitura.":"Não foi possível atualizar.")}
+  };
+  q("_lista").addEventListener("change",async e=>{
+    const s=e.target.closest("select.stsel");if(!s)return;const o=M.rows.find(x=>x._id===s.dataset.id);if(!o)return;
+    const st=s.value;s.value=o.status;if(st===o.status)return;s.disabled=true;await M.move(o,st);s.disabled=false;
+  });
+  const click=async e=>{
+    const b=e.target.closest("button[data-a]");if(!b)return;const o=M.rows.find(x=>x._id===b.dataset.id);if(!o)return;
+    const a=b.dataset.a;
+    if(a==="mover")openMover(o,{lista:M.fila,col:c.col,onde:"na fila de "+c.nome});
+    else if(a==="svolta")await M.move(o,"aguardlib");
+    else if(a==="srm"){$("dlgMsg").textContent="Tirar o caminhão "+(o.placa||"")+" da fila de "+c.nome+"?";$("dlgYes").textContent="Remover";dlgFn=async()=>{try{await db.collection(c.col).doc(o._id).delete();toast("Caminhão retirado da fila.")}catch(err){toast("Não foi possível remover.")}};$("dlg").showModal()}
+    else if(a==="sedit"){sEditCtx={o,M};$("se_t").textContent="Editar — "+(o.placa||"caminhão");$("se_emp_l").textContent=c.empLabel+" *";$("se_emp").setAttribute("list",p+"empresas");$("se_placa").value=o.placa||"";$("se_tipo").value=o.tipo||"";$("se_mot").value=o.motorista||"";$("se_emp").value=o.empresa||"";$("se_obs").value=o.obs||"";$("sdlg").showModal()}
+  };
+  q("_lista").addEventListener("click",click);q("_saidos").addEventListener("click",click);
+  M.print=async()=>{
+    if(!window.jspdf){toast("O gerador de PDF não carregou. Recarregue a página.");return}
+    const lista=M.fila(),now=Date.now(),agora=new Date();
+    const rows=lista.map((o,i)=>({o,seq:i+1})).filter(r=>!M.filter||r.o.status===M.filter);
+    const d=rpDoc("landscape");
+    let y=rpTop(d,c.pdfTitulo,`${agora.toLocaleDateString("pt-BR")} às ${hhmm(agora)} · ${rows.length} caminhão(ões)${M.filter?" · filtro: "+ST2[M.filter]:""}`);
+    const cnt=s=>lista.filter(o=>o.status===s).length;
+    const res=[[ST2.aguardando,cnt("aguardando")],[ST2.carregando,cnt("carregando")],[ST2.carregado+"s / aguard. liberação",cnt("carregado")+cnt("aguardlib")]];
+    const bw=(d.internal.pageSize.getWidth()-24-2*4)/3;
+    res.forEach(([l,v],i)=>{const x=12+i*(bw+4);d.setFillColor(i?240:47,i?245:93,i?241:58);d.roundedRect(x,y,bw,14,2,2,"F");d.setTextColor(i?25:255);d.setFont("helvetica","bold");d.setFontSize(14);d.text(String(v),x+4,y+7.2);d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(i?90:235);d.text(l,x+4,y+11.6)});
+    y+=20;
+    const cols=[{t:"Seq.",w:13},{t:"Placa",w:24},{t:"Caminhão",w:26},{t:"Motorista",w:46},{t:"Empresa",w:50},{t:"Chegada",w:17},{t:"Na fila há",w:20,al:"r"},{t:"Situação",w:34},{t:"Observação",w:30}];
+    const sum=cols.reduce((s,x)=>s+x.w,0);cols[cols.length-1].w+=d.internal.pageSize.getWidth()-24-sum;
+    const data=rows.map(({o,seq})=>[seq+"º",o.placa||"",o.tipo||"",o.motorista||"",o.empresa||"",o.chegada||"",dur(now-tsOf(o)),o.status==="aguardlib"?"Aguard. liberação":ST2[o.status],[o.filaMovidaEm?"Posição alterada"+(o.filaMotivo?": "+o.filaMotivo:""):"",o.obs||""].filter(Boolean).join(" · ")]);
+    if(!data.length){d.setFontSize(11);d.setTextColor(90);d.text("Nenhum caminhão na fila.",12,y+6)}
+    else rpTable(d,y,cols,data,{mark:i=>SCOR[rows[i].o.status]});
+    rpFooter(d);
+    await rpSave(d,`${c.pdfArq}-${dkey(agora)}-${hhmm(agora).replace(":","h")}.pdf`);
+  };
+  q("Print").onclick=async()=>{const b=q("Print");b.disabled=true;try{await M.print()}finally{b.disabled=false}};
+  setInterval(()=>{if(!$("v-"+c.v).hidden)M.render()},30000);
+  MODS[c.v]=M;return M;
 }
-function renderSem(){
-  const emps=new Set(sem.map(o=>(o.empresa||"").trim()).filter(Boolean));
-  $("sempresas").innerHTML=[...emps].sort().map(x=>`<option value="${esc(x)}">`).join("");
-  if($("v-sem").hidden)return;
-  const now=Date.now(),act=semFila(),cnt=s=>act.filter(o=>o.status===s).length;
-  const lib=sem.filter(o=>o.status==="liberado"&&isToday(o.liberadoTs)).sort((a,b)=>Date.parse(b.liberadoTs)-Date.parse(a.liberadoTs));
-  const k=[[cnt("aguardando"),"aguardando carregar",1],[cnt("carregando"),"carregando"],[cnt("carregado")+cnt("aguardlib"),"carregados / esperando liberação"],[lib.length,"liberados hoje"]];
-  $("s_kpis").innerHTML=k.map(([n,l,b])=>`<div class="kpi${b?" big":""}"><b>${n}</b><span>${l}</span></div>`).join("");
-  const F=[["","Todos",act.length],...Object.entries(SST).slice(0,4).map(([s,t])=>[s,t,cnt(s)])];
-  $("s_chips").innerHTML=F.map(([s,t,n])=>`<button class="chip" data-f="${s}" aria-pressed="${sFilter===s}">${t} <b>${n}</b></button>`).join("");
-  const rows=act.map((o,i)=>({o,seq:i+1})).filter(r=>!sFilter||r.o.status===sFilter);
-  if(!rows.length)$("s_lista").innerHTML='<div class="empty">'+(act.length?"Nenhum caminhão nesta situação.":"Nenhum caminhão na fila de semente. Registre a chegada acima.")+"</div>";
-  else $("s_lista").innerHTML='<div class="scroll"><table class="stack fila"><thead><tr><th>Seq.</th><th>Placa</th><th>Caminhão</th><th>Motorista</th><th>Empresa</th><th>Na fila há</th><th>Situação</th></tr></thead><tbody>'+rows.map(({o,seq})=>{
-    const st=o.status,w=now-tsOf(o),stT=Date.parse(o[STSK[st]]||"")||tsOf(o),id=esc(o._id);
-    const late=st==="aguardando"&&w>2*3600e3||st==="aguardlib"&&now-stT>3600e3;
-    const sel=`<select class="stsel s-${st==="aguardando"?"semordem":st}" data-id="${id}" aria-label="Situação de ${esc(o.placa||"caminhão")}"${readOnly?" disabled":""}>${Object.entries(SST).map(([s,t])=>`<option value="${s}"${st===s?" selected":""}>${t}</option>`).join("")}</select>`;
-    return `<tr class="r-${st==="aguardando"?"semordem":st}${late?" late":""}"><td class="seq">${seq}º${o.filaMovidaEm?`<br><small class="mv" title="${esc((o.filaMotivo?"Motivo: "+o.filaMotivo+" · ":"")+"alterada em "+new Date(o.filaMovidaEm).toLocaleString("pt-BR"))}">posição alterada</small>`:""}${readOnly?"":`<br><button class="lnkb mvb" data-a="mover" data-id="${id}">Mudar posição</button>`}</td>
-      <td><b class="plq">${esc(o.placa||"—")}</b></td><td>${esc(o.tipo||"—")}</td><td>${esc(o.motorista||"—")}</td>
-      <td><b>${esc(o.empresa||"—")}</b>${o.obs?"<br><small>"+esc(o.obs)+"</small>":""}<br><button class="lnkb" data-a="sedit" data-id="${id}" style="font-size:13px">Editar</button> · <button class="lnkb rm" data-a="srm" data-id="${id}">Remover</button></td>
-      <td class="wait">${dur(w)}<br><small>chegou ${esc(o.chegada||"")}</small>${st!=="aguardando"?"<br><small>"+esc(SST[st].toLowerCase())+" há "+dur(now-stT)+"</small>":""}</td>
-      <td class="sitc">${sel}</td></tr>`}).join("")+"</tbody></table></div>";
-  $("s_saiSum").textContent="Liberados hoje ("+lib.length+")";
-  $("s_saidos").innerHTML=lib.length?'<table class="stack"><thead><tr><th>Placa</th><th>Caminhão</th><th>Motorista</th><th>Empresa</th><th>Chegada</th><th>Saída</th><th>Tempo total</th><th></th></tr></thead><tbody>'+lib.map(o=>`<tr><td><b>${esc(o.placa)}</b></td><td>${esc(o.tipo)}</td><td>${esc(o.motorista)}</td><td>${esc(o.empresa)}</td><td>${esc(o.chegada)}</td><td>${esc(o.saida)}</td><td>${esc(dur(Date.parse(o.liberadoTs)-tsOf(o)))}</td><td class="acts"><button class="btn sm" data-a="svolta" data-id="${esc(o._id)}">Voltar à fila</button></td></tr>`).join("")+"</tbody></table>":'<div class="empty">Nenhum caminhão de semente liberado hoje.</div>';
-}
-$("s_chips").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;sFilter=b.dataset.f;renderSem()});
-autoFill("s_placa",{motorista:"s_mot",tipo:"s_tipo"});
-$("sf").addEventListener("submit",async e=>{
-  e.preventDefault();if(!db||readOnly){toast("Sem permissão para registrar.");return}
-  const now=new Date(),placa=normP($("s_placa").value),emp=$("s_emp").value.trim().toUpperCase();
-  if(!placa||!emp){toast("Informe a placa e a empresa.");return}
-  const body={status:"aguardando",placa,motorista:$("s_mot").value.trim().toUpperCase(),tipo:$("s_tipo").value.trim(),empresa:emp,data:hoje(),chegada:hhmm(now),chegadaTs:now.toISOString(),criadoEm:now.toISOString()};
-  try{await db.collection("sementes").add(body);toast(placa+" entrou na fila de semente ("+emp+").");["s_placa","s_mot","s_tipo","s_emp"].forEach(i=>$(i).value="");$("s_placa").focus();registerFromOrder(body)}
-  catch(err){toast(err&&err.code==="invalid_argument"?"Seu acesso é só de leitura.":"Não foi possível registrar.")}
-});
-async function sMove(o,st){
-  if(!db||readOnly){toast("Sem permissão para alterar a fila.");return}
-  const now=new Date(),body={status:st,[STSK[st]]:now.toISOString()};
-  if(st==="liberado"&&!o.saida)body.saida=hhmm(now);
-  if(st!=="liberado"&&o.status==="liberado"){body.liberadoTs=null;body.saida=""}
-  try{await db.collection("sementes").doc(o._id).update(body);toast((o.placa||"Caminhão")+": "+SST[st]+".")}
-  catch(err){toast(err&&err.code==="invalid_argument"?"Seu acesso é só de leitura.":"Não foi possível atualizar.")}
-}
-$("s_lista").addEventListener("change",async e=>{
-  const s=e.target.closest("select.stsel");if(!s)return;const o=sem.find(x=>x._id===s.dataset.id);if(!o)return;
-  const st=s.value;s.value=o.status;if(st===o.status)return;s.disabled=true;await sMove(o,st);s.disabled=false;
-});
-async function semClick(e){
-  const b=e.target.closest("button[data-a]");if(!b)return;const o=sem.find(x=>x._id===b.dataset.id);if(!o)return;
-  const a=b.dataset.a;
-  if(a==="mover")openMover(o,{lista:semFila,col:"sementes",onde:"na fila de semente"});
-  else if(a==="svolta")await sMove(o,"aguardlib");
-  else if(a==="srm"){$("dlgMsg").textContent="Tirar o caminhão "+(o.placa||"")+" da fila de semente?";$("dlgYes").textContent="Remover";dlgFn=async()=>{try{await db.collection("sementes").doc(o._id).delete();toast("Caminhão retirado da fila.")}catch(err){toast("Não foi possível remover.")}};$("dlg").showModal()}
-  else if(a==="sedit"){sEditO=o;$("se_t").textContent="Editar — "+(o.placa||"caminhão");$("se_placa").value=o.placa||"";$("se_tipo").value=o.tipo||"";$("se_mot").value=o.motorista||"";$("se_emp").value=o.empresa||"";$("se_obs").value=o.obs||"";$("sdlg").showModal()}
-}
-$("s_lista").addEventListener("click",semClick);$("s_saidos").addEventListener("click",semClick);
+filaSemente({v:"sem",p:"s",col:"sementes",nome:"semente",titulo:"Chegou caminhão para carregar semente",empLabel:"Empresa (para quem carrega)",pdfTitulo:"Fila de embarque de semente",pdfArq:"fila-embarque-semente",
+  st:{aguardando:"Aguardando carregar",carregando:"Carregando",carregado:"Carregado",aguardlib:"Esperando liberação",liberado:"Liberado"}});
+filaSemente({v:"des",p:"d",col:"desembarques",nome:"desembarque",titulo:"Chegou caminhão para descarregar semente",empLabel:"Empresa (de quem recebe)",pdfTitulo:"Fila de desembarque de semente",pdfArq:"fila-desembarque-semente",
+  st:{aguardando:"Aguardando descarregar",carregando:"Descarregando",carregado:"Descarregado",aguardlib:"Esperando liberação",liberado:"Liberado"}});
 $("se_cancel").onclick=()=>$("sdlg").close();
 $("sef").addEventListener("submit",async e=>{
-  e.preventDefault();const o=sEditO;if(!o)return;if(!db||readOnly){toast("Sem permissão.");return}
+  e.preventDefault();if(!sEditCtx)return;const {o,M}=sEditCtx;if(!db||readOnly){toast("Sem permissão.");return}
   const body={placa:normP($("se_placa").value),tipo:$("se_tipo").value.trim(),motorista:$("se_mot").value.trim().toUpperCase(),empresa:$("se_emp").value.trim().toUpperCase(),obs:$("se_obs").value.trim()};
   if(!body.empresa){toast("Informe a empresa.");return}
-  try{await db.collection("sementes").doc(o._id).update(body);$("sdlg").close();toast("Caminhão atualizado.")}catch(err){toast("Não foi possível salvar.")}
+  try{await db.collection(M.col).doc(o._id).update(body);$("sdlg").close();toast("Caminhão atualizado.")}catch(err){toast("Não foi possível salvar.")}
 });
-async function imprimirSem(){
-  if(!window.jspdf){toast("O gerador de PDF não carregou. Recarregue a página.");return}
-  const lista=semFila(),now=Date.now(),agora=new Date();
-  const rows=lista.map((o,i)=>({o,seq:i+1})).filter(r=>!sFilter||r.o.status===sFilter);
-  const d=rpDoc("landscape");
-  let y=rpTop(d,"Fila de embarque de semente",`${agora.toLocaleDateString("pt-BR")} às ${hhmm(agora)} · ${rows.length} caminhão(ões)${sFilter?" · filtro: "+SST[sFilter]:""}`);
-  const cnt=s=>lista.filter(o=>o.status===s).length;
-  const res=[["Aguardando carregar",cnt("aguardando")],["Carregando",cnt("carregando")],["Carregados / aguard. liberação",cnt("carregado")+cnt("aguardlib")]];
-  const bw=(d.internal.pageSize.getWidth()-24-2*4)/3;
-  res.forEach(([l,v],i)=>{const x=12+i*(bw+4);d.setFillColor(i?240:47,i?245:93,i?241:58);d.roundedRect(x,y,bw,14,2,2,"F");d.setTextColor(i?25:255);d.setFont("helvetica","bold");d.setFontSize(14);d.text(String(v),x+4,y+7.2);d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(i?90:235);d.text(l,x+4,y+11.6)});
-  y+=20;
-  const cols=[{t:"Seq.",w:13},{t:"Placa",w:24},{t:"Caminhão",w:26},{t:"Motorista",w:46},{t:"Empresa",w:50},{t:"Chegada",w:17},{t:"Na fila há",w:20,al:"r"},{t:"Situação",w:32},{t:"Observação",w:30}];
-  const sum=cols.reduce((s,c)=>s+c.w,0);cols[cols.length-1].w+=d.internal.pageSize.getWidth()-24-sum;
-  const data=rows.map(({o,seq})=>[seq+"º",o.placa||"",o.tipo||"",o.motorista||"",o.empresa||"",o.chegada||"",dur(now-tsOf(o)),SST[o.status]==="Esperando liberação"?"Aguard. liberação":SST[o.status],[o.filaMovidaEm?"Posição alterada"+(o.filaMotivo?": "+o.filaMotivo:""):"",o.obs||""].filter(Boolean).join(" · ")]);
-  if(!data.length){d.setFontSize(11);d.setTextColor(90);d.text("Nenhum caminhão na fila de semente.",12,y+6)}
-  else rpTable(d,y,cols,data,{mark:i=>SCOR[rows[i].o.status]});
-  rpFooter(d);
-  await rpSave(d,`fila-semente-${dkey(agora)}-${hhmm(agora).replace(":","h")}.pdf`);
-}
-$("sPrint").onclick=async()=>{const b=$("sPrint");b.disabled=true;try{await imprimirSem()}finally{b.disabled=false}};
-setInterval(()=>{if(!$("v-sem").hidden)renderSem()},30000);
 
 /* ---------- Navegação ---------- */
 function show(v){
-  ["patio","sem","painel","nova","ct","hist","cad","cfg","usr"].forEach(k=>$("v-"+k).hidden=k!==v);
+  ["patio","sem","des","painel","nova","ct","hist","cad","cfg","usr"].forEach(k=>$("v-"+k).hidden=k!==v);
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));
   $("bar").hidden=v!=="nova";
-  if(v==="hist")renderList();if(v==="cfg")fillCfg();if(v==="patio")renderPatio();if(v==="sem")renderSem();if(v==="painel")renderPainel();if(v==="usr")renderUsers();if(v==="cad")renderCad();if(v==="ct"){renderCt();if(!ctEdit&&!$("ct_data").value)$("ct_data").value=hoje()}
+  if(v==="hist")renderList();if(v==="cfg")fillCfg();if(v==="patio")renderPatio();if(MODS[v])MODS[v].render();if(v==="painel")renderPainel();if(v==="usr")renderUsers();if(v==="cad")renderCad();if(v==="ct"){renderCt();if(!ctEdit&&!$("ct_data").value)$("ct_data").value=hoje()}
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 $("bNova").onclick=clearForm;
@@ -1423,7 +1431,7 @@ $("u_lista").addEventListener("click",async e=>{
   }
   const timer=setTimeout(()=>status("Ainda conectando… os dados podem estar desatualizados."),10000);
   db.doc("config/empresa").onSnapshot(s=>{cfg={...DEF,...(s.exists?s.data():{})};renderHead();if(!editing)$("hNum").textContent=String(nextNumber()).padStart(4,"0")+"?"},()=>{});
-  db.collection("sementes").onSnapshot(s=>{sem=s.docs.filter(d=>d.data()?.status).map(d=>({...d.data(),_id:d.id}));renderSem()},()=>{});
+  Object.values(MODS).forEach(M=>db.collection(M.col).onSnapshot(s=>{M.rows=s.docs.filter(d=>d.data()?.status).map(d=>({...d.data(),_id:d.id}));M.render()},()=>{}));
   db.collection("contratos").onSnapshot(s=>{cts=s.docs.filter(d=>d.data()?.cod).map(d=>({...d.data(),_id:d.id}));renderCtSelect();if(!$("v-ct").hidden)renderCt()},()=>{});
   db.collection("veiculos").onSnapshot(s=>{veics=s.docs.filter(d=>d.data()?.placa).map(d=>({...d.data(),_id:d.id}));renderPlacas();renderCadLists();if(!$("v-cad").hidden)renderCad()},()=>{});
   db.collection("motoristas").onSnapshot(s=>{mots=s.docs.filter(d=>d.data()?.nome).map(d=>({...d.data(),_id:d.id}));renderCadLists();if(!$("v-cad").hidden)renderCad()},()=>{});
