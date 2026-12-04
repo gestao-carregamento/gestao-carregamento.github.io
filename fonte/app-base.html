@@ -141,7 +141,7 @@ body:not(.locked) .gate{display:none}
 .badge{background:#c62828;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-left:4px}
 .ustat{display:inline-block;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap}
 .ustat.pendente{background:#fbe7c6;color:#7a4b00}.ustat.ativo{background:#dcefe0;color:#1e5a2c}.ustat.bloqueado{background:#f6d4d4;color:#8a1c1c}
-body.ro #bar,body.ro #fc,body.ro .modf,body.ro .modl .mvb,body.ro .modl .rm,body.ro .modl [data-a=sedit],body.ro #fct,body.ro #fv,body.ro #fm,body.ro #cf button,body.ro .btn.del,body.ro [data-a=ordem],body.ro #ct_det [data-a=edit],body.ro #ct_det [data-a=cedit],body.ro #ct_det [data-a=cdel],body.ro #ct_det [data-a=enc],body.ro #lanes .em,body.ro #lanes .mvb,body.ro #lanes [data-a=aut],body.ro #lanes .rm,body.ro #saidos [data-a=st]{display:none!important}
+body.ro #bar,body.ro #fc,body.ro .modf,body.ro .modl .mvb,body.ro .modl .rm,body.ro .modl [data-a=sedit],body.ro #fct,body.ro #fv,body.ro #fm,body.ro #cf button,body.ro .btn.del,body.ro [data-a=ordem],body.ro #ct_det [data-a=edit],body.ro #ct_det [data-a=cedit],body.ro #ct_det [data-a=cdel],body.ro #ct_det [data-a=enc],body.ro #lanes .em,body.ro #lanes .mvb,body.ro #lanes [data-a=aut],body.ro #lanes .rm,body.ro #ct_det [data-a=ajuste],body.ro #ct_det [data-a=aedit],body.ro #ct_det [data-a=adel],body.ro #saidos [data-a=st]{display:none!important}
 .sit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-weight:600;font-size:14px}
 select{font:16px Archivo,sans-serif;min-height:40px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--muted);background:var(--card);color:var(--ink)}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
@@ -245,6 +245,7 @@ select{font:16px Archivo,sans-serif;min-height:40px;padding:6px 10px;border-radi
 .pform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .pform label{font-size:12px;font-weight:600;color:var(--muted)}
 .pbtns{display:inline-flex;gap:8px;flex-wrap:wrap}
+.ajr,.ajr>td{background:#f7f4ea!important}
 .ctprod{display:inline;color:var(--ink);font-weight:700;border:0;padding:0;margin:0}
 dialog:has(>form.pform){max-width:min(520px,94vw);box-sizing:border-box}dialog>form.pform{min-width:0!important;width:min(460px,calc(94vw - 40px))}#rf{box-sizing:border-box}#rf label{display:flex;flex-direction:column;gap:4px;min-width:0}#rf input,#rf select{width:100%;box-sizing:border-box;min-width:0}dialog>form.pform label{min-width:0}dialog>form.pform input,dialog>form.pform select{width:100%;box-sizing:border-box;min-width:0}#rf .full{display:flex;gap:8px;flex-wrap:wrap}
 .pform input{border:1.5px solid var(--muted);border-radius:6px;color:var(--ink)}
@@ -546,6 +547,25 @@ dialog:has(>form.pform){max-width:min(520px,94vw);box-sizing:border-box}dialog>f
   <label style="grid-column:1/-1">Quais caminhões<select id="r_sit"><option value="">Todos (liberados e ainda na fila)</option><option value="lib">Só os liberados</option></select></label>
   <div class="full" style="justify-content:flex-end"><button class="btn sm" type="button" id="r_cancel">Cancelar</button><button class="btn sm p" type="submit" id="r_go">Gerar PDF</button></div>
 </form></dialog>
+<dialog id="ajdlg"><form id="ajf" class="pform" autocomplete="off">
+  <h2 id="aj_t" style="grid-column:1/-1;margin:0 0 4px;font-size:19px">Carga avulsa / ajuste</h2>
+  <p style="grid-column:1/-1;margin:0;color:var(--muted);font-size:13px">Só acerta o saldo do contrato. Não gera ordem e não aparece na fila de embarque.</p>
+  <label style="grid-column:1/-1">Tipo<select id="aj_tipo"><option value="mais">Somar ao carregado (carga avulsa)</option><option value="menos">Diminuir do carregado (correção)</option></select></label>
+  <label>Quantidade (kg) *<input id="aj_kg" required inputmode="numeric"></label>
+  <label>Data<input id="aj_data" type="date"></label>
+  <label>Placa (opcional)<input id="aj_placa" list="placas" style="text-transform:uppercase"></label>
+  <label>Motorista (opcional)<input id="aj_mot" list="motlist"></label>
+  <label style="grid-column:1/-1">Motivo / observação<input id="aj_obs" placeholder="Ex.: diferença de balança, carga de outra unidade"></label>
+  <div class="full" style="justify-content:flex-end"><button class="btn sm" type="button" id="aj_cancel">Cancelar</button><button class="btn sm p" type="submit">Salvar ajuste</button></div>
+</form></dialog>
+<dialog id="xdlg"><form id="xf" class="pform" autocomplete="off">
+  <h2 style="grid-column:1/-1;margin:0 0 4px;font-size:19px">Excluir da fila</h2>
+  <p id="x_msg" style="grid-column:1/-1;margin:0"></p>
+  <label style="grid-column:1/-1">Motivo (opcional)<input id="x_mot" placeholder="Ex.: desistiu, carregou em outra unidade"></label>
+  <label class="chk" style="grid-column:1/-1;flex-direction:row;align-items:flex-start;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="x_ord" style="width:auto;margin-top:3px"><span>Excluir também a <b>ordem Nº <span id="x_ordn"></span></b>. Ela sai do histórico e do contrato, e isso não pode ser desfeito.</span></label>
+  <p style="grid-column:1/-1;margin:0;color:var(--muted);font-size:13px">Sem marcar, o caminhão só sai da fila: a ordem continua salva no histórico e no contrato.</p>
+  <div class="full" style="justify-content:flex-end"><button class="btn sm" type="button" id="x_cancel">Cancelar</button><button class="btn sm del" type="submit">Excluir da fila</button></div>
+</form></dialog>
 <dialog id="dlg"><p id="dlgMsg"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sm" id="dlgNo">Cancelar</button><button class="btn sm del" id="dlgYes">Excluir</button></div></dialog>
 
 <script>
@@ -752,7 +772,9 @@ autoFill("c2_placa",{motorista:"c2_mot",tipo:"c2_tipo",destino:"c2_dest"});
 
 /* ---------- Contratos ---------- */
 const cargas=id=>orders.filter(o=>o.contrato===id);
-function carregado(id,except,extra){return cargas(id).filter(o=>o.numero!==except&&o.liquido!=null).reduce((s,o)=>s+o.liquido,0)+(extra||0)}
+let ajs=[];const ajustes=id=>ajs.filter(a=>a.contrato===id);
+const ajTot=id=>ajustes(id).reduce((s,a)=>s+(+a.kg||0),0);
+function carregado(id,except,extra){return cargas(id).filter(o=>o.numero!==except&&o.liquido!=null).reduce((s,o)=>s+o.liquido,0)+ajTot(id)+(extra||0)}
 const tons=kg=>fmt(kg/1000,1)+" t · "+fmt(kg/60,0)+" sc";
 function ctStats(c){const car=carregado(c._id),pend=cargas(c._id).filter(o=>o.liquido==null).length;return{car,saldo:c.qtd-car,pct:c.qtd?Math.min(100,car/c.qtd*100):0,pend,n:cargas(c._id).length}}
 function showCtSaldo(){
@@ -783,12 +805,12 @@ function renderCt(){
   const s=ctStats(c),cs=cargas(c._id).sort((a,b)=>b.numero.localeCompare(a.numero));
   $("ct_det").innerHTML=`<div class="det"><h2>Contrato ${esc(c.cod)}</h2><div class="sub">${esc(c.empresa)} · ${esc([c.material,c.variedade].filter(Boolean).join(" "))}${c.data?" · "+esc(fData(c.data)):""}${c.origem||c.destino||c.local?"<br>"+esc([c.origem&&"Origem: "+c.origem,"Destino: "+(c.destino||c.empresa),c.local&&"Local: "+c.local].filter(Boolean).join(" · ")):""}${c.status==="encerrado"?" · <b>encerrado</b>":""}${c.obs?"<br>"+esc(c.obs):""}</div>
     <div class="big3"><div><span>Quantidade inicial</span><b>${fmt(c.qtd)} kg</b><small>${tons(c.qtd)}</small></div>
-    <div><span>Carregado (${s.n-s.pend} cargas)</span><b>${fmt(s.car)} kg</b><small>${fmt(s.pct,1)}% do contrato</small></div>
+    <div><span>Carregado (${s.n-s.pend} cargas${ajustes(c._id).length?" + "+ajustes(c._id).length+" ajuste(s)":""})</span><b>${fmt(s.car)} kg</b><small>${fmt(s.pct,1)}% do contrato</small></div>
     <div class="saldo"><span>Saldo</span><b>${fmt(s.saldo)} kg</b><small>${tons(s.saldo)}</small></div></div>
     ${s.saldo<0?'<p style="color:var(--red);font-weight:700;margin:10px 0 0">Carregado acima do contratado.</p>':""}
     ${s.pend?`<p style="margin:10px 0 0;color:var(--muted)">${s.pend} ordem(ns) ainda sem pesagem — não entram no carregado até lançar bruto e tara.</p>`:""}
-    <div class="acts"><button class="btn p sm" data-a="ordem">Nova ordem neste contrato</button><button class="btn sm" data-a="edit">Editar</button><button class="btn sm" data-a="enc">${c.status==="encerrado"?"Reabrir":"Encerrar contrato"}</button>${s.n?"":'<button class="btn sm del" data-a="rm">Excluir</button>'}<button class="btn sm" data-a="rel">Relatório do contrato (PDF)</button><button class="btn sm" data-a="fechar">Fechar</button></div>
-    ${cs.length?'<table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Placa</th><th>Motorista</th><th>Situação</th><th style="text-align:right">Líquido (kg)</th><th></th></tr></thead><tbody>'+cs.map(o=>`<tr><td><b>${esc(o.numero)}</b></td><td>${esc(fData(o.data))}</td><td>${esc(o.placa)}</td><td>${esc(o.motorista)}</td><td>${esc(ST[o.status]||"Liberado")}</td><td class="n">${o.liquido!=null?esc(fmt(o.liquido)):"—"}</td><td class="acts"><button class="btn sm" data-a="cedit" data-n="${esc(o.numero)}">Editar</button> <button class="btn sm del" data-a="cdel" data-n="${esc(o.numero)}">Excluir</button></td></tr>`).join("")+"</tbody></table>":'<div class="empty">Nenhuma carga neste contrato ainda.</div>'}</div>`;
+    <div class="acts"><button class="btn p sm" data-a="ordem">Nova ordem neste contrato</button><button class="btn sm" data-a="ajuste">Carga avulsa / ajuste</button><button class="btn sm" data-a="edit">Editar</button><button class="btn sm" data-a="enc">${c.status==="encerrado"?"Reabrir":"Encerrar contrato"}</button>${s.n||ajustes(c._id).length?"":'<button class="btn sm del" data-a="rm">Excluir</button>'}<button class="btn sm" data-a="rel">Relatório do contrato (PDF)</button><button class="btn sm" data-a="fechar">Fechar</button></div>
+    ${cs.length||ajustes(c._id).length?'<table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Placa</th><th>Motorista</th><th>Situação</th><th style="text-align:right">Líquido (kg)</th><th></th></tr></thead><tbody>'+ajustes(c._id).sort((a,b)=>String(b.data).localeCompare(String(a.data))).map(a=>`<tr class="ajr"><td><b>Ajuste</b></td><td>${esc(fData(a.data))}</td><td>${esc(a.placa||"—")}</td><td>${esc(a.motorista||"—")}</td><td>Carga avulsa (ajuste)${a.obs?"<br><small>"+esc(a.obs)+"</small>":""}</td><td class="n">${a.kg>0?"+":""}${esc(fmt(+a.kg))}</td><td class="acts"><button class="btn sm" data-a="aedit" data-aj="${esc(a._id)}">Editar</button> <button class="btn sm del" data-a="adel" data-aj="${esc(a._id)}">Excluir</button></td></tr>`).join("")+cs.map(o=>`<tr><td><b>${esc(o.numero)}</b></td><td>${esc(fData(o.data))}</td><td>${esc(o.placa)}</td><td>${esc(o.motorista)}</td><td>${esc(ST[o.status]||"Liberado")}</td><td class="n">${o.liquido!=null?esc(fmt(o.liquido)):"—"}</td><td class="acts"><button class="btn sm" data-a="cedit" data-n="${esc(o.numero)}">Editar</button> <button class="btn sm del" data-a="cdel" data-n="${esc(o.numero)}">Excluir</button></td></tr>`).join("")+"</tbody></table>":'<div class="empty">Nenhuma carga neste contrato ainda.</div>'}</div>`;
 }
 function ctClear(){ctEdit=null;["ct_cod","ct_emp","ct_var","ct_ori","ct_dest","ct_local","ct_qtd","ct_obs"].forEach(i=>$(i).value="");$("ct_mat").value="SOJA";$("ct_data").value=hoje();$("ct_h").textContent="Novo contrato";$("ct_btn").textContent="Criar contrato"}
 $("ct_clr").onclick=ctClear;$("ct_enc").onchange=renderCt;
@@ -819,10 +841,30 @@ $("ct_det").addEventListener("click",async e=>{
     $("dlgYes").textContent="Excluir";
     dlgFn=async()=>{if(!db||readOnly){toast("Sem permissão para excluir.");return}try{await db.collection("ordens").doc(o.numero).delete();toast("Ordem "+o.numero+" excluída do contrato "+c.cod+".")}catch(err){toast(err&&err.code==="invalid_argument"?"Seu acesso é só de leitura.":"Não foi possível excluir.")}};
     $("dlg").showModal()}
+  else if(a==="ajuste"||a==="aedit"){const aj=a==="aedit"?ajs.find(x=>x._id===b.dataset.aj):null;ajEdit=aj?aj._id:null;
+    $("aj_t").textContent=(aj?"Editar ajuste — ":"Carga avulsa / ajuste — ")+c.cod;$("aj_tipo").value=aj&&aj.kg<0?"menos":"mais";$("aj_kg").value=aj?fmt(Math.abs(aj.kg)):"";$("aj_data").value=aj?aj.data:hoje();$("aj_placa").value=aj?.placa||"";$("aj_mot").value=aj?.motorista||"";$("aj_obs").value=aj?.obs||"";$("ajdlg").showModal()}
+  else if(a==="adel"){const aj=ajs.find(x=>x._id===b.dataset.aj);if(!aj)return;$("dlgMsg").textContent=`Excluir o ajuste de ${fmt(+aj.kg)} kg do contrato ${c.cod}? O saldo será recalculado.`;$("dlgYes").textContent="Excluir";
+    dlgFn=async()=>{if(!db||readOnly){toast("Sem permissão.");return}try{await db.collection("ajustes").doc(aj._id).delete();toast("Ajuste excluído.")}catch(err){dbErr(err)}};$("dlg").showModal()}
   else if(a==="ordem"){clearForm();$("contrato").value=c._id;$("contrato").dispatchEvent(new Event("change"));show("nova")}
   else if(a==="edit"){ctEdit=c._id;$("ct_cod").value=c.cod;$("ct_emp").value=c.empresa;$("ct_mat").value=c.material;$("ct_var").value=c.variedade||"";$("ct_ori").value=c.origem||"";$("ct_dest").value=c.destino||"";$("ct_local").value=c.local||"";$("ct_qtd").value=fmt(c.qtd);$("ct_data").value=c.data||"";$("ct_obs").value=c.obs||"";$("ct_h").textContent="Editar contrato "+c.cod;$("ct_btn").textContent="Salvar alterações";$("ct_emp").focus()}
   else if(a==="enc"){if(!db||readOnly){toast("Sem permissão.");return}try{await db.collection("contratos").doc(c._id).update({status:c.status==="encerrado"?"aberto":"encerrado"});toast(c.status==="encerrado"?"Contrato reaberto.":"Contrato encerrado.")}catch(err){dbErr(err)}}
   else if(a==="rm"){$("dlgMsg").textContent="Excluir o contrato "+c.cod+"?";dlgFn=async()=>{try{await db.collection("contratos").doc(c._id).delete();ctSel=null;toast("Contrato excluído.")}catch(err){dbErr(err)}};$("dlg").showModal()}
+});
+
+let ajEdit=null;
+$("aj_cancel").onclick=()=>$("ajdlg").close();
+$("aj_kg").addEventListener("blur",e=>{const n=parseKg(e.target.value);if(n!=null)e.target.value=fmt(Math.abs(n))});
+autoFill("aj_placa",{motorista:"aj_mot"});
+$("ajf").addEventListener("submit",async e=>{
+  e.preventDefault();if(!db||readOnly){toast("Sem permissão para salvar.");return}
+  const c=cts.find(x=>x._id===ctSel);if(!c)return;
+  const n=parseKg($("aj_kg").value);if(!n){toast("Informe a quantidade em kg.");return}
+  const kg=Math.abs(n)*($("aj_tipo").value==="menos"?-1:1);
+  const body={contrato:c._id,kg,data:$("aj_data").value||hoje(),placa:normP($("aj_placa").value),motorista:$("aj_mot").value.trim().toUpperCase(),obs:$("aj_obs").value.trim(),criadoEm:new Date().toISOString()};
+  try{
+    if(ajEdit)await db.collection("ajustes").doc(ajEdit).set(body);else await db.collection("ajustes").add(body);
+    $("ajdlg").close();toast("Ajuste de "+(kg>0?"+":"")+fmt(kg)+" kg lançado no contrato "+c.cod+".");
+  }catch(err){dbErr(err)}
 });
 
 /* ---------- Cadastros ---------- */
@@ -892,7 +934,7 @@ function renderPatio(){
   const now=Date.now();
   const act=filaOrdenada();
   const cnt=s=>act.filter(o=>o.status===s).length;
-  const lib=orders.filter(o=>o.status==="liberado"&&isToday(o.liberadoTs)).sort((a,b)=>Date.parse(b.liberadoTs)-Date.parse(a.liberadoTs));
+  const lib=orders.filter(o=>o.status==="liberado"&&!o.foraFila&&isToday(o.liberadoTs)).sort((a,b)=>Date.parse(b.liberadoTs)-Date.parse(a.liberadoTs));
   const k=[[cnt("semordem")+cnt("autorizado")+cnt("fila")+cnt("carregando"),"para carregar",1],[cnt("semordem"),"aguardando autorização"],[cnt("autorizado"),"com autorização, sem ordem"],[cnt("carregado")+cnt("aguardlib"),"carregados / esperando liberação"],[lib.length,"liberados hoje"]];
   $("kpis").innerHTML=k.map(([n,l,b])=>`<div class="kpi${b?" big":""}"><b>${n}</b><span>${l}</span></div>`).join("");
   const F=[["","Todos",act.length],["semordem","Aguardando autorização",cnt("semordem")],...FLOW.slice(0,4).map(([s,t])=>[s,t,cnt(s)])];
@@ -907,9 +949,9 @@ function renderPatio(){
     const c0=cts.find(c=>c._id===o.contrato)||{},ct=c0.cod||o.contratoCod||"",prod=o.contrato?(c0.material||o.p1||""):"";
     const ctTxt=ct?esc(ct)+(prod?" · <b class=\"ctprod\">"+esc(prod)+"</b>":""):"";
     return `<tr class="r-${st}${late?" late":""}"><td class="seq">${seq}º${o.fila!=null&&o.filaMovidaEm?`<br><small class="mv" title="${esc((o.filaMotivo?"Motivo: "+o.filaMotivo+" · ":"")+"alterada em "+new Date(o.filaMovidaEm).toLocaleString("pt-BR"))}">posição alterada</small>`:""}${readOnly?"":`<br><button class="lnkb mvb" data-a="mover" data-id="${esc(o._id)}">Mudar posição</button>`}</td><td><b class="plq">${esc(o.placa||"—")}</b></td><td>${esc(o.tipo||"—")}</td><td>${esc(o.motorista||"—")}</td>
-      <td>${o.numero?`<button class="lnkb" data-a="abrir" data-id="${esc(o._id)}" title="Abrir a ordem">Nº ${esc(o.numero)}</button>`+(o.autEmb?"<br><small>Aut. "+esc(o.autEmb)+"</small>":"")+(ct?"<br><small>"+ctTxt+"</small>":"")
-        :st==="autorizado"?`<span class="tag ok">Autorizado${ct?" · "+ctTxt:""}</span><br><button class="btn sm p em" data-a="ordem" data-st="carregando" data-id="${esc(o._id)}">Emitir ordem</button><br><button class="lnkb" data-a="aut" data-id="${esc(o._id)}" style="font-size:13px">Trocar contrato</button> · <button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Remover</button>`
-        :`<span class="tag">Aguardando autorização</span><br><button class="btn sm p em" data-a="aut" data-id="${esc(o._id)}">Autorização de embarque</button><br><button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Remover da fila</button>`}</td>
+      <td>${o.numero?`<button class="lnkb" data-a="abrir" data-id="${esc(o._id)}" title="Abrir a ordem">Nº ${esc(o.numero)}</button>`+(o.autEmb?"<br><small>Aut. "+esc(o.autEmb)+"</small>":"")+(ct?"<br><small>"+ctTxt+"</small>":"")+`<br><button class="lnkb rm" data-a="xfila" data-id="${esc(o._id)}" style="font-size:13px">Excluir da fila</button>`
+        :st==="autorizado"?`<span class="tag ok">Autorizado${ct?" · "+ctTxt:""}</span><br><button class="btn sm p em" data-a="ordem" data-st="carregando" data-id="${esc(o._id)}">Emitir ordem</button><br><button class="lnkb" data-a="aut" data-id="${esc(o._id)}" style="font-size:13px">Trocar contrato</button> · <button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Excluir da fila</button>`
+        :`<span class="tag">Aguardando autorização</span><br><button class="btn sm p em" data-a="aut" data-id="${esc(o._id)}">Autorização de embarque</button><br><button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Excluir da fila</button>`}</td>
       <td class="wait">${dur(w)}<br><small>chegou ${esc(o.chegada||"")}</small>${st!=="semordem"&&st!=="fila"?"<br><small>"+esc(ST[st].toLowerCase())+" há "+dur(now-stT)+"</small>":""}</td>
       <td class="sitc">${seg}</td>
 </tr>`}).join("")+"</tbody></table></div>";
@@ -936,10 +978,22 @@ async function patioClick(e){
   else if(a==="st"&&!o.numero){emitir(o,b.dataset.st)}
   else if(a==="st"){if(o.status===b.dataset.st)return;if(b.dataset.st==="liberado"&&o.liquido==null)setTimeout(()=>toast("Atenção: "+(o.placa||"caminhão")+" liberado sem pesagem (bruto/tara)."),1200);b.disabled=true;await move(o,b.dataset.st)}
   else if(a==="ordem"){emitir(o,"carregando")}
-  else if(a==="rm"){$("dlgMsg").textContent="Tirar o caminhão "+(o.placa||"")+" da fila de grãos?";$("dlg").dataset.id=o._id;$("dlg").showModal()}
+  else if(a==="rm"){$("dlgMsg").textContent="Excluir o caminhão "+(o.placa||"")+" da fila de grãos? Ele ainda não tem ordem, então sai de vez.";$("dlgYes").textContent="Excluir";$("dlg").dataset.id=o._id;$("dlg").showModal()}
+  else if(a==="xfila"){xO=o;$("x_msg").textContent="Excluir o caminhão "+(o.placa||"")+" (ordem Nº "+o.numero+") da fila de grãos?";$("x_ord").checked=false;$("x_ordn").textContent=o.numero;$("x_mot").value="";$("xdlg").showModal()}
 }
+let xO=null;
+$("x_cancel").onclick=()=>$("xdlg").close();
+$("xf").addEventListener("submit",async e=>{
+  e.preventDefault();const o=xO;if(!o)return;if(!db||readOnly){toast("Sem permissão.");return}
+  const apagar=$("x_ord").checked;
+  try{
+    if(apagar){await db.collection("ordens").doc(o._id).delete();toast("Ordem "+o.numero+" excluída e caminhão tirado da fila.")}
+    else{await db.collection("ordens").doc(o._id).update({foraFila:true,foraFilaEm:new Date().toISOString(),foraFilaMotivo:$("x_mot").value.trim()});toast((o.placa||"Caminhão")+" saiu da fila. A ordem "+o.numero+" continua salva.")}
+    $("xdlg").close();
+  }catch(err){toast(err&&err.code==="invalid_argument"?"Seu acesso é só de leitura.":"Não foi possível excluir.")}
+});
 function filaOrdenada(){
-  return all.filter(o=>o.status&&o.status!=="liberado"&&ST[o.status]).sort((a,b)=>{
+  return all.filter(o=>o.status&&o.status!=="liberado"&&ST[o.status]&&!o.foraFila).sort((a,b)=>{
     const fa=a.fila!=null,fb=b.fila!=null;
     if(fa&&fb)return a.fila-b.fila||tsOf(a)-tsOf(b);
     if(fa!==fb)return fa?-1:1;
@@ -1185,10 +1239,12 @@ async function relatorioContrato(c){
   y+=6;
   // cargas
   d.setFont("helvetica","bold");d.setFontSize(11);d.setTextColor(25);d.text("Cargas do contrato",12,y);d.setFont("helvetica","normal");d.setFontSize(8.5);d.setTextColor(100);d.text("pesos em kg",W-12,y,{align:"right"});y+=3;
-  const cs=cargas(c._id).sort((a,b)=>a.numero.localeCompare(b.numero));let acc=0;
-  const rows=cs.map(o=>{if(o.liquido!=null)acc+=o.liquido;const dt=fData(o.data);return [o.numero,dt.length===10?dt.slice(0,6)+dt.slice(8):dt,o.placa||"",o.motorista||"",o.tipo||"",SHORT[o.status]||"",o.bruto!=null?fmt(o.bruto):"-",o.tara!=null?fmt(o.tara):"-",o.liquido!=null?fmt(o.liquido):"-",o.liquido!=null?fmt(acc):""]});
-  const tb=cs.reduce((a,o)=>a+(o.bruto||0),0),tt=cs.reduce((a,o)=>a+(o.tara||0),0);
-  rows.push(["Total","","",cs.length+(cs.length===1?" carga":" cargas"),"","",fmt(tb),fmt(tt),fmt(s.car),""]);
+  const aj=ajustes(c._id).map(a=>({...a,_aj:1,numero:"Ajuste"}));
+  const cs=[...cargas(c._id),...aj].sort((a,b)=>String(a.data||"").localeCompare(String(b.data||""))||(a._aj?1:0)-(b._aj?1:0)||String(a.numero).localeCompare(String(b.numero)));let acc=0;
+  const rows=cs.map(o=>{const dt=fData(o.data),dd=dt.length===10?dt.slice(0,6)+dt.slice(8):dt;if(o._aj){acc+=+o.kg||0;return ["Ajuste",dd,o.placa||"",o.motorista||"",o.obs||"","Carga avulsa","-","-",(o.kg>0?"+":"")+fmt(+o.kg),fmt(acc)]}
+    if(o.liquido!=null)acc+=o.liquido;return [o.numero,dd,o.placa||"",o.motorista||"",o.tipo||"",SHORT[o.status]||"",o.bruto!=null?fmt(o.bruto):"-",o.tara!=null?fmt(o.tara):"-",o.liquido!=null?fmt(o.liquido):"-",o.liquido!=null?fmt(acc):""]});
+  const tb=cs.reduce((a,o)=>a+(o.bruto||0),0),tt=cs.reduce((a,o)=>a+(o.tara||0),0),nc=cs.length-aj.length;
+  rows.push(["Total","","",nc+(nc===1?" carga":" cargas")+(aj.length?" +"+aj.length+" aj.":""),"","",fmt(tb),fmt(tt),fmt(s.car),""]);
   const cols=[{t:"Nº",w:12},{t:"Data",w:14},{t:"Placa",w:19},{t:"Motorista",w:24},{t:"Caminhão",w:17},{t:"Situação",w:28},{t:"Bruto",w:17,al:"r"},{t:"Tara",w:16,al:"r"},{t:"Líquido",w:18,al:"r"},{t:"Acumulado",w:20,al:"r"}];
   const sum=cols.reduce((a,x)=>a+x.w,0);cols[3].w+=W-24-sum;
   if(cs.length)rpTable(d,y+1,cols,rows,{bold:[rows.length-1]});else{d.setFont("helvetica","normal");d.setFontSize(10);d.setTextColor(90);d.text("Nenhuma carga neste contrato ainda.",12,y+7)}
@@ -1328,7 +1384,8 @@ $("rf").addEventListener("submit",async e=>{e.preventDefault();const de=$("r_de"
 const brD=k=>k?k.split("-").reverse().join("/"):"";
 async function relatorioPeriodo(k,de,ate,soLib){
   if(!window.jspdf){toast("O gerador de PDF não carregou. Recarregue a página.");return}
-  const grao=k==="patio",M=MODS[k],nomeSt=s=>grao?(s==="autorizado"?"Autorização de embarque":ST[s]||s):(M.st[s]||s);
+  const grao=k==="patio",M=MODS[k],nomeSt0=s=>grao?(s==="autorizado"?"Autorização de embarque":ST[s]||s):(M.st[s]||s);
+  const nomeSt=(s,o)=>nomeSt0(s)+(o&&o.foraFila?" (fora da fila)":"");
   const src=(grao?all:M.rows).filter(o=>o.status);
   const lista=src.filter(o=>{const d=dkey(new Date(tsOf(o)));return d>=de&&d<=ate&&(!soLib||o.status==="liberado")}).sort((a,b)=>tsOf(a)-tsOf(b));
   const emp=o=>grao?(o.destino||""):(o.empresa||"");
@@ -1361,7 +1418,7 @@ async function relatorioPeriodo(k,de,ate,soLib){
   let cols,data;
   if(grao){
     cols=[{t:"Data",w:18},{t:"Ordem",w:15},{t:"Placa",w:21},{t:"Motorista",w:32},{t:"Contrato",w:20},{t:"Produto",w:20},{t:"Destino",w:34},{t:"Chegada",w:15},{t:"Saída",w:14},{t:"Tempo",w:16,al:"r"},{t:"Líquido (kg)",w:22,al:"r"},{t:"Sacas",w:18,al:"r"},{t:"Situação",w:26}];
-    data=lista.map(o=>{const l=liq(o),t=tempo(o);return[brD(dkey(new Date(tsOf(o)))),o.numero||"—",o.placa||"",o.motorista||"",o.contratoCod||"",o.p1||"",o.destino||"",o.chegada||"",o.saida||(o.liberadoTs?hhmm(new Date(o.liberadoTs)):""),t!=null?dur(t):"",l!=null?fmt(l):"",l!=null?fmt(l/60):"",nomeSt(o.status)]});
+    data=lista.map(o=>{const l=liq(o),t=tempo(o);return[brD(dkey(new Date(tsOf(o)))),o.numero||"—",o.placa||"",o.motorista||"",o.contratoCod||"",o.p1||"",o.destino||"",o.chegada||"",o.saida||(o.liberadoTs?hhmm(new Date(o.liberadoTs)):""),t!=null?dur(t):"",l!=null?fmt(l):"",l!=null?fmt(l/60):"",nomeSt(o.status,o)]});
   }else{
     cols=[{t:"Data",w:19},{t:"Placa",w:22},{t:"Caminhão",w:24},{t:"Motorista",w:42},{t:"Empresa",w:52},{t:"Chegada",w:16},{t:"Saída",w:15},{t:"Tempo total",w:20,al:"r"},{t:"Situação",w:32},{t:"Observação",w:20}];
     data=lista.map(o=>{const t=tempo(o);return[brD(dkey(new Date(tsOf(o)))),o.placa||"",o.tipo||"",o.motorista||"",o.empresa||"",o.chegada||"",o.saida||(o.liberadoTs?hhmm(new Date(o.liberadoTs)):""),t!=null?dur(t):"",nomeSt(o.status),o.obs||""]});
@@ -1505,6 +1562,7 @@ $("u_lista").addEventListener("click",async e=>{
   const timer=setTimeout(()=>status("Ainda conectando… os dados podem estar desatualizados."),10000);
   db.doc("config/empresa").onSnapshot(s=>{cfg={...DEF,...(s.exists?s.data():{})};renderHead();if(!editing)$("hNum").textContent=String(nextNumber()).padStart(4,"0")+"?"},()=>{});
   Object.values(MODS).forEach(M=>db.collection(M.col).onSnapshot(s=>{M.rows=s.docs.filter(d=>d.data()?.status).map(d=>({...d.data(),_id:d.id}));M.render()},()=>{}));
+  db.collection("ajustes").onSnapshot(s=>{ajs=s.docs.filter(d=>d.data()?.contrato).map(d=>({...d.data(),_id:d.id}));renderCtSelect();if(!$("v-ct").hidden)renderCt()},()=>{});
   db.collection("contratos").onSnapshot(s=>{cts=s.docs.filter(d=>d.data()?.cod).map(d=>({...d.data(),_id:d.id}));renderCtSelect();if(!$("v-ct").hidden)renderCt()},()=>{});
   db.collection("veiculos").onSnapshot(s=>{veics=s.docs.filter(d=>d.data()?.placa).map(d=>({...d.data(),_id:d.id}));renderPlacas();renderCadLists();if(!$("v-cad").hidden)renderCad()},()=>{});
   db.collection("motoristas").onSnapshot(s=>{mots=s.docs.filter(d=>d.data()?.nome).map(d=>({...d.data(),_id:d.id}));renderCadLists();if(!$("v-cad").hidden)renderCad()},()=>{});
