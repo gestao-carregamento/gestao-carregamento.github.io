@@ -245,6 +245,7 @@ select{font:16px Archivo,sans-serif;min-height:40px;padding:6px 10px;border-radi
 .pform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .pform label{font-size:12px;font-weight:600;color:var(--muted)}
 .pbtns{display:inline-flex;gap:8px;flex-wrap:wrap}
+.ctprod{display:inline;color:var(--ink);font-weight:700;border:0;padding:0;margin:0}
 dialog:has(>form.pform){max-width:min(520px,94vw);box-sizing:border-box}dialog>form.pform{min-width:0!important;width:min(460px,calc(94vw - 40px))}#rf{box-sizing:border-box}#rf label{display:flex;flex-direction:column;gap:4px;min-width:0}#rf input,#rf select{width:100%;box-sizing:border-box;min-width:0}dialog>form.pform label{min-width:0}dialog>form.pform input,dialog>form.pform select{width:100%;box-sizing:border-box;min-width:0}#rf .full{display:flex;gap:8px;flex-wrap:wrap}
 .pform input{border:1.5px solid var(--muted);border-radius:6px;color:var(--ink)}
 .pform .full{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
@@ -903,10 +904,11 @@ function renderPatio(){
     const late=(st==="semordem"||st==="autorizado"||st==="fila")&&w>2*3600e3||st==="aguardlib"&&now-stT>3600e3;
     const opts=(st==="semordem"?[["semordem","Aguardando autorização"]]:[]).concat(st==="fila"?[FLOW[0],["fila","Com ordem"],...FLOW.slice(1)]:FLOW);
     const seg=`<select class="stsel s-${st}" data-id="${esc(o._id)}" aria-label="Situação de ${esc(o.placa||"caminhão")}"${readOnly?" disabled":""}>${opts.map(([s,t])=>`<option value="${s}"${st===s?" selected":""}>${t}</option>`).join("")}</select>`;
-    const ct=(cts.find(c=>c._id===o.contrato)||{}).cod;
+    const c0=cts.find(c=>c._id===o.contrato)||{},ct=c0.cod||o.contratoCod||"",prod=o.contrato?(c0.material||o.p1||""):"";
+    const ctTxt=ct?esc(ct)+(prod?" · <b class=\"ctprod\">"+esc(prod)+"</b>":""):"";
     return `<tr class="r-${st}${late?" late":""}"><td class="seq">${seq}º${o.fila!=null&&o.filaMovidaEm?`<br><small class="mv" title="${esc((o.filaMotivo?"Motivo: "+o.filaMotivo+" · ":"")+"alterada em "+new Date(o.filaMovidaEm).toLocaleString("pt-BR"))}">posição alterada</small>`:""}${readOnly?"":`<br><button class="lnkb mvb" data-a="mover" data-id="${esc(o._id)}">Mudar posição</button>`}</td><td><b class="plq">${esc(o.placa||"—")}</b></td><td>${esc(o.tipo||"—")}</td><td>${esc(o.motorista||"—")}</td>
-      <td>${o.numero?`<button class="lnkb" data-a="abrir" data-id="${esc(o._id)}" title="Abrir a ordem">Nº ${esc(o.numero)}</button>`+(o.autEmb?"<br><small>Aut. "+esc(o.autEmb)+"</small>":"")+(ct?"<br><small>"+esc(ct)+"</small>":"")
-        :st==="autorizado"?`<span class="tag ok">Autorizado${ct?" · "+esc(ct):""}</span><br><button class="btn sm p em" data-a="ordem" data-st="carregando" data-id="${esc(o._id)}">Emitir ordem</button><br><button class="lnkb" data-a="aut" data-id="${esc(o._id)}" style="font-size:13px">Trocar contrato</button> · <button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Remover</button>`
+      <td>${o.numero?`<button class="lnkb" data-a="abrir" data-id="${esc(o._id)}" title="Abrir a ordem">Nº ${esc(o.numero)}</button>`+(o.autEmb?"<br><small>Aut. "+esc(o.autEmb)+"</small>":"")+(ct?"<br><small>"+ctTxt+"</small>":"")
+        :st==="autorizado"?`<span class="tag ok">Autorizado${ct?" · "+ctTxt:""}</span><br><button class="btn sm p em" data-a="ordem" data-st="carregando" data-id="${esc(o._id)}">Emitir ordem</button><br><button class="lnkb" data-a="aut" data-id="${esc(o._id)}" style="font-size:13px">Trocar contrato</button> · <button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Remover</button>`
         :`<span class="tag">Aguardando autorização</span><br><button class="btn sm p em" data-a="aut" data-id="${esc(o._id)}">Autorização de embarque</button><br><button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Remover da fila</button>`}</td>
       <td class="wait">${dur(w)}<br><small>chegou ${esc(o.chegada||"")}</small>${st!=="semordem"&&st!=="fila"?"<br><small>"+esc(ST[st].toLowerCase())+" há "+dur(now-stT)+"</small>":""}</td>
       <td class="sitc">${seg}</td>
@@ -1152,9 +1154,9 @@ async function imprimirFila(){
   const bw=(d.internal.pageSize.getWidth()-24-4*4)/5;
   res.forEach(([l,v],i)=>{const x=12+i*(bw+4);d.setFillColor(i?240:47,i?245:93,i?241:58);d.roundedRect(x,y,bw,14,2,2,"F");d.setTextColor(i?25:255);d.setFont("helvetica","bold");d.setFontSize(14);d.text(String(v),x+4,y+7.2);d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(i?90:235);d.text(l,x+4,y+11.6)});
   y+=20;
-  const cols=[{t:"Seq.",w:13},{t:"Placa",w:24},{t:"Caminhão",w:25},{t:"Motorista",w:42},{t:"Ordem",w:17},{t:"Contrato",w:22},{t:"Destino",w:32},{t:"Chegada",w:16},{t:"Na fila há",w:20,al:"r"},{t:"Situação",w:32},{t:"Observação",w:30}];
+  const cols=[{t:"Seq.",w:13},{t:"Placa",w:24},{t:"Caminhão",w:25},{t:"Motorista",w:36},{t:"Ordem",w:17},{t:"Contrato",w:32},{t:"Destino",w:28},{t:"Chegada",w:16},{t:"Na fila há",w:20,al:"r"},{t:"Situação",w:32},{t:"Observação",w:30}];
   const sum=cols.reduce((s,c)=>s+c.w,0);cols[cols.length-1].w+=d.internal.pageSize.getWidth()-24-sum;
-  const data=rows.map(({o,seq})=>{const ct=(cts.find(c=>c._id===o.contrato)||{}).cod||o.contratoCod||"";
+  const data=rows.map(({o,seq})=>{const c0=cts.find(c=>c._id===o.contrato)||{},cc=c0.cod||o.contratoCod||"",pr=o.contrato?(c0.material||o.p1||""):"",ct=cc&&pr?cc+" · "+pr:cc;
     const obs=o.filaMovidaEm?("Posição alterada"+(o.filaMotivo?": "+o.filaMotivo:"")):"";
     return [seq+"º",o.placa||"",o.tipo||"",o.motorista||"",o.numero||"-",ct,o.destino||"",o.chegada||"",dur(now-tsOf(o)),SHORT[o.status]||ST[o.status]||"",obs]});
   if(!data.length){d.setFontSize(11);d.setTextColor(90);d.text("Nenhum caminhão na fila.",12,y+6)}
