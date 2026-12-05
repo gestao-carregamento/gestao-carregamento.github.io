@@ -247,6 +247,7 @@ select{font:16px Archivo,sans-serif;min-height:40px;padding:6px 10px;border-radi
 .pform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .pform label{font-size:12px;font-weight:600;color:var(--muted)}
 .pbtns{display:inline-flex;gap:8px;flex-wrap:wrap}
+.ctinfo{display:inline-block;margin-top:4px;font-size:13px;color:var(--ink);line-height:1.35}.ctemp{font-weight:800;color:var(--ink)}
 .mattag{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;background:#fff4d6;border:1px solid #e0b04a;color:#6b4a00;font-size:12.5px;font-weight:800;letter-spacing:.3px}
 .ajr,.ajr>td{background:#f7f4ea!important}
 .ctprod{display:inline;color:var(--ink);font-weight:700;border:0;padding:0;margin:0}
@@ -1156,10 +1157,11 @@ function renderPatio(){
     const opts=(st==="semordem"?[["semordem","Aguardando autorização"]]:[]).concat(st==="fila"?[FLOW[0],["fila","Com ordem"],...FLOW.slice(1)]:FLOW);
     const seg=`<select class="stsel s-${st}" data-id="${esc(o._id)}" aria-label="Situação de ${esc(o.placa||"caminhão")}"${readOnly?" disabled":""}>${opts.map(([s,t])=>`<option value="${s}"${st===s?" selected":""}>${t}</option>`).join("")}</select>`;
     const c0=cts.find(c=>c._id===o.contrato)||{},ct=c0.cod||o.contratoCod||"",prod=(c0.material||((o.contrato||o.contratoCod)?o.p1:"")||"").trim();
-    const ctTxt=ct?esc(ct)+(prod?" · <b class=\"ctprod\">"+esc(prod)+"</b>":""):"";
+    const emp=(c0.empresa||"").trim();
+    const ctTxt=ct?'<span class="ctinfo">'+esc(ct)+(emp?' · <b class="ctemp">'+esc(emp)+"</b>":"")+(prod?" · "+esc(prod):"")+"</span>":"";
     return `<tr class="r-${st}${late?" late":""}"><td class="seq">${seq}º${o.fila!=null&&o.filaMovidaEm?`<br><small class="mv" title="${esc((o.filaMotivo?"Motivo: "+o.filaMotivo+" · ":"")+"alterada em "+new Date(o.filaMovidaEm).toLocaleString("pt-BR"))}">posição alterada</small>`:""}${readOnly?"":`<br><button class="lnkb mvb" data-a="mover" data-id="${esc(o._id)}">Mudar posição</button>`}</td><td><b class="plq">${esc(o.placa||"—")}</b>${prod?`<br><span class="mattag">${esc(prod)}</span>`:""}</td><td>${esc(o.tipo||"—")}</td><td>${esc(o.motorista||"—")}</td>
-      <td>${o.numero?`<button class="lnkb" data-a="abrir" data-id="${esc(o._id)}" title="Abrir a ordem">Nº ${esc(o.numero)}</button>`+(o.autEmb?"<br><small>Aut. "+esc(o.autEmb)+"</small>":"")+(ct?"<br><small>"+ctTxt+"</small>":"")+`<br><button class="lnkb rm" data-a="xfila" data-id="${esc(o._id)}" style="font-size:13px">Excluir da fila</button>`
-        :st==="autorizado"?`<span class="tag ok">Autorizado${ct?" · "+ctTxt:""}</span><br><button class="btn sm p em" data-a="ordem" data-st="carregando" data-id="${esc(o._id)}">Emitir ordem</button><br><button class="lnkb" data-a="aut" data-id="${esc(o._id)}" style="font-size:13px">Trocar contrato</button> · <button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Excluir da fila</button>`
+      <td>${o.numero?`<button class="lnkb" data-a="abrir" data-id="${esc(o._id)}" title="Abrir a ordem">Nº ${esc(o.numero)}</button>`+(o.autEmb?"<br><small>Aut. "+esc(o.autEmb)+"</small>":"")+(ct?"<br>"+ctTxt:"")+`<br><button class="lnkb rm" data-a="xfila" data-id="${esc(o._id)}" style="font-size:13px">Excluir da fila</button>`
+        :st==="autorizado"?`<span class="tag ok">Autorizado</span>${ct?"<br>"+ctTxt:""}<br><button class="btn sm p em" data-a="ordem" data-st="carregando" data-id="${esc(o._id)}">Emitir ordem</button><br><button class="lnkb" data-a="aut" data-id="${esc(o._id)}" style="font-size:13px">Trocar contrato</button> · <button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Excluir da fila</button>`
         :`<span class="tag">Aguardando autorização</span><br><button class="btn sm p em" data-a="aut" data-id="${esc(o._id)}">Autorização de embarque</button><br><button class="lnkb rm" data-a="rm" data-id="${esc(o._id)}">Excluir da fila</button>`}</td>
       <td class="wait">${dur(w)}<br><small>chegou ${esc(o.chegada||"")}</small>${st!=="semordem"&&st!=="fila"?"<br><small>"+esc(ST[st].toLowerCase())+" há "+dur(now-stT)+"</small>":""}</td>
       <td class="sitc">${seg}</td>
