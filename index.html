@@ -544,11 +544,11 @@ dialog:has(>form.pform){max-width:min(520px,94vw);box-sizing:border-box}dialog>f
 </form></dialog>
 <dialog id="rdlg"><form id="rf" class="pform" style="margin:0;min-width:min(420px,80vw)" autocomplete="off">
   <h2 id="r_t" style="grid-column:1/-1;margin:0 0 4px;font-size:19px">Relatório</h2>
-  <p style="grid-column:1/-1;margin:0 0 4px;color:var(--muted);font-size:14px">Caminhões que chegaram no período escolhido.</p>
+  <p style="grid-column:1/-1;margin:0 0 4px;color:var(--muted);font-size:14px">Todos os caminhões do período, em qualquer situação: os que chegaram, os que foram liberados e os que ainda estão na fila.</p>
   <label>De<input id="r_de" type="date" required></label>
   <label>Até<input id="r_ate" type="date" required></label>
   <div class="full" style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" data-rp="hoje">Hoje</button><button class="btn sm" type="button" data-rp="7">Últimos 7 dias</button><button class="btn sm" type="button" data-rp="mes">Este mês</button><button class="btn sm" type="button" data-rp="mesant">Mês passado</button></div>
-  <label style="grid-column:1/-1">Quais caminhões<select id="r_sit"><option value="">Todos (liberados e ainda na fila)</option><option value="lib">Só os liberados</option></select></label>
+  <label style="grid-column:1/-1">Quais caminhões<select id="r_sit"><option value="">Todos (liberados e ainda na fila)</option><option value="lib">Só os liberados no período</option></select></label>
   <div class="full" style="justify-content:flex-end"><button class="btn sm" type="button" id="r_cancel">Cancelar</button><button class="btn sm p" type="submit" id="r_go">Gerar PDF</button></div>
 </form></dialog>
 <dialog id="ajdlg"><form id="ajf" class="pform" autocomplete="off">
@@ -1410,21 +1410,22 @@ const RGB={semordem:[183,121,31],autorizado:[95,125,26],fila:[47,93,58],carregan
 async function imprimirFila(){
   if(!window.jspdf){toast("O gerador de PDF não carregou. Recarregue a página.");return}
   const lista=filaOrdenada(),now=Date.now();
-  const rows=lista.map((o,i)=>({o,seq:i+1})).filter(r=>!pFilter||r.o.status===pFilter);
+  const libH=orders.filter(o=>o.status==="liberado"&&!o.foraFila&&isToday(o.liberadoTs)).sort((a,b)=>Date.parse(a.liberadoTs)-Date.parse(b.liberadoTs));
+  const rows=[...lista.map((o,i)=>({o,seq:i+1})),...libH.map(o=>({o,seq:null}))];
   const d=rpDoc("landscape"),agora=new Date();
-  const fil=pFilter?" · filtro: "+(pFilter==="semordem"?"Aguardando autorização":ST[pFilter]):"";
-  let y=rpTop(d,"Fila de embarque de grãos",`Em ${agora.toLocaleDateString("pt-BR")} às ${hhmm(agora)} · ${rows.length} caminhão(ões)${fil}`);
+  let y=rpTop(d,"Fila de embarque de grãos",`Em ${agora.toLocaleDateString("pt-BR")} às ${hhmm(agora)} · ${lista.length} na fila · ${libH.length} liberado(s) hoje`);
   const cnt=s=>lista.filter(o=>o.status===s).length;
-  const res=[["Para carregar",cnt("semordem")+cnt("autorizado")+cnt("fila")+cnt("carregando")],["Aguardando autorização",cnt("semordem")],["Com autorização",cnt("autorizado")],["Carregando",cnt("carregando")+cnt("fila")],["Carregados / aguard. liberação",cnt("carregado")+cnt("aguardlib")]];
-  const bw=(d.internal.pageSize.getWidth()-24-4*4)/5;
+  const res=[["Para carregar",cnt("semordem")+cnt("autorizado")+cnt("fila")+cnt("carregando")],["Aguardando autorização",cnt("semordem")],["Com autorização",cnt("autorizado")],["Carregando",cnt("carregando")+cnt("fila")],["Carregados / aguard. liberação",cnt("carregado")+cnt("aguardlib")],["Liberados hoje",libH.length]];
+  const bw=(d.internal.pageSize.getWidth()-24-5*4)/6;
   res.forEach(([l,v],i)=>{const x=12+i*(bw+4);d.setFillColor(i?240:47,i?245:93,i?241:58);d.roundedRect(x,y,bw,14,2,2,"F");d.setTextColor(i?25:255);d.setFont("helvetica","bold");d.setFontSize(14);d.text(String(v),x+4,y+7.2);d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(i?90:235);d.text(l,x+4,y+11.6)});
   y+=20;
   const cols=[{t:"Seq.",w:13},{t:"Placa",w:24},{t:"Caminhão",w:25},{t:"Motorista",w:36},{t:"Ordem",w:17},{t:"Contrato",w:32},{t:"Destino",w:28},{t:"Chegada",w:16},{t:"Na fila há",w:20,al:"r"},{t:"Situação",w:32},{t:"Observação",w:30}];
   const sum=cols.reduce((s,c)=>s+c.w,0);cols[cols.length-1].w+=d.internal.pageSize.getWidth()-24-sum;
   const data=rows.map(({o,seq})=>{const c0=cts.find(c=>c._id===o.contrato)||{},cc=c0.cod||o.contratoCod||"",pr=(c0.material||((o.contrato||o.contratoCod)?o.p1:"")||"").trim(),ct=cc&&pr?cc+" · "+pr:cc;
     const obs=o.filaMovidaEm?("Posição alterada"+(o.filaMotivo?": "+o.filaMotivo:"")):"";
+    if(seq==null){const sa=o.saida||(o.liberadoTs?hhmm(new Date(o.liberadoTs)):"");return ["—",o.placa||"",o.tipo||"",o.motorista||"",o.numero||"-",ct,o.destino||"",o.chegada||"",o.liberadoTs?dur(Date.parse(o.liberadoTs)-tsOf(o)):"","Liberado"+(sa?" "+sa:""),obs]}
     return [seq+"º",o.placa||"",o.tipo||"",o.motorista||"",o.numero||"-",ct,o.destino||"",o.chegada||"",dur(now-tsOf(o)),SHORT[o.status]||ST[o.status]||"",obs]});
-  if(!data.length){d.setFontSize(11);d.setTextColor(90);d.text("Nenhum caminhão na fila.",12,y+6)}
+  if(!data.length){d.setFontSize(11);d.setTextColor(90);d.text("Nenhum caminhão na fila nem liberado hoje.",12,y+6)}
   else rpTable(d,y,cols,data,{mark:i=>RGB[rows[i].o.status]});
   rpFooter(d);
   const k=dkey(agora);await rpSave(d,`fila-de-embarque-${k}-${hhmm(agora).replace(":","h")}.pdf`);
@@ -1549,18 +1550,19 @@ function filaSemente(c){
   M.print=async()=>{
     if(!window.jspdf){toast("O gerador de PDF não carregou. Recarregue a página.");return}
     const lista=M.fila(),now=Date.now(),agora=new Date();
-    const rows=lista.map((o,i)=>({o,seq:i+1})).filter(r=>!M.filter||r.o.status===M.filter);
+    const libH=M.rows.filter(o=>o.status==="liberado"&&isToday(o.liberadoTs)).sort((a,b)=>Date.parse(a.liberadoTs)-Date.parse(b.liberadoTs));
+    const rows=[...lista.map((o,i)=>({o,seq:i+1})),...libH.map(o=>({o,seq:null}))];
     const d=rpDoc("landscape");
-    let y=rpTop(d,c.pdfTitulo,`${agora.toLocaleDateString("pt-BR")} às ${hhmm(agora)} · ${rows.length} caminhão(ões)${M.filter?" · filtro: "+ST2[M.filter]:""}`);
+    let y=rpTop(d,c.pdfTitulo,`${agora.toLocaleDateString("pt-BR")} às ${hhmm(agora)} · ${lista.length} na fila · ${libH.length} liberado(s) hoje`);
     const cnt=s=>lista.filter(o=>o.status===s).length;
-    const res=[[ST2.aguardando,cnt("aguardando")],[ST2.carregando,cnt("carregando")],[ST2.carregado+"s / aguard. liberação",cnt("carregado")+cnt("aguardlib")]];
-    const bw=(d.internal.pageSize.getWidth()-24-2*4)/3;
+    const res=[[ST2.aguardando,cnt("aguardando")],[ST2.carregando,cnt("carregando")],[ST2.carregado+"s / aguard. liberação",cnt("carregado")+cnt("aguardlib")],["Liberados hoje",libH.length]];
+    const bw=(d.internal.pageSize.getWidth()-24-3*4)/4;
     res.forEach(([l,v],i)=>{const x=12+i*(bw+4);d.setFillColor(i?240:47,i?245:93,i?241:58);d.roundedRect(x,y,bw,14,2,2,"F");d.setTextColor(i?25:255);d.setFont("helvetica","bold");d.setFontSize(14);d.text(String(v),x+4,y+7.2);d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(i?90:235);d.text(l,x+4,y+11.6)});
     y+=20;
     const cols=[{t:"Seq.",w:13},{t:"Placa",w:24},{t:"Caminhão",w:26},{t:"Motorista",w:46},{t:"Empresa",w:50},{t:"Chegada",w:17},{t:"Na fila há",w:20,al:"r"},{t:"Situação",w:34},{t:"Observação",w:30}];
     const sum=cols.reduce((s,x)=>s+x.w,0);cols[cols.length-1].w+=d.internal.pageSize.getWidth()-24-sum;
-    const data=rows.map(({o,seq})=>[seq+"º",o.placa||"",o.tipo||"",o.motorista||"",o.empresa||"",o.chegada||"",dur(now-tsOf(o)),o.status==="aguardlib"?"Aguard. liberação":ST2[o.status],[o.filaMovidaEm?"Posição alterada"+(o.filaMotivo?": "+o.filaMotivo:""):"",o.obs||""].filter(Boolean).join(" · ")]);
-    if(!data.length){d.setFontSize(11);d.setTextColor(90);d.text("Nenhum caminhão na fila.",12,y+6)}
+    const data=rows.map(({o,seq})=>[seq==null?"—":seq+"º",o.placa||"",o.tipo||"",o.motorista||"",o.empresa||"",o.chegada||"",seq==null?(o.liberadoTs?dur(Date.parse(o.liberadoTs)-tsOf(o)):""):dur(now-tsOf(o)),seq==null?"Liberado"+(o.saida?" "+o.saida:""):o.status==="aguardlib"?"Aguard. liberação":ST2[o.status],[o.filaMovidaEm?"Posição alterada"+(o.filaMotivo?": "+o.filaMotivo:""):"",o.obs||""].filter(Boolean).join(" · ")]);
+    if(!data.length){d.setFontSize(11);d.setTextColor(90);d.text("Nenhum caminhão na fila nem liberado hoje.",12,y+6)}
     else rpTable(d,y,cols,data,{mark:i=>SCOR[rows[i].o.status]});
     rpFooter(d);
     await rpSave(d,`${c.pdfArq}-${dkey(agora)}-${hhmm(agora).replace(":","h")}.pdf`);
@@ -1598,7 +1600,10 @@ async function relatorioPeriodo(k,de,ate,soLib){
   const grao=k==="patio",M=MODS[k],nomeSt0=s=>grao?(s==="autorizado"?"Autorização de embarque":ST[s]||s):(M.st[s]||s);
   const nomeSt=(s,o)=>nomeSt0(s)+(o&&o.foraFila?" (fora da fila)":"");
   const src=(grao?all:M.rows).filter(o=>o.status);
-  const lista=src.filter(o=>{const d=dkey(new Date(tsOf(o)));return d>=de&&d<=ate&&(!soLib||o.status==="liberado")}).sort((a,b)=>tsOf(a)-tsOf(b));
+  const inP=x=>x&&x>=de&&x<=ate,hj=hoje();
+  const lista=src.filter(o=>{const ch=dkey(new Date(tsOf(o))),lb=o.liberadoTs?dkey(new Date(o.liberadoTs)):null;
+    if(soLib)return o.status==="liberado"&&(inP(lb)||(!lb&&inP(ch)));
+    return inP(ch)||(o.status==="liberado"&&inP(lb))||(o.status!=="liberado"&&!o.foraFila&&ch<=ate&&ate>=hj)}).sort((a,b)=>tsOf(a)-tsOf(b));
   const emp=o=>grao?(o.destino||""):(o.empresa||"");
   const tempo=o=>o.status==="liberado"&&o.liberadoTs?Date.parse(o.liberadoTs)-tsOf(o):null;
   const libs=lista.filter(o=>o.status==="liberado"),tms=libs.map(tempo).filter(x=>x!=null&&x>=0);
